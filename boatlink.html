@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1620">
+<title>BoatLink</title>
+<style>
+:root{--bg:#0b1620;--panel:#122434;--panel2:#16304a;--line:#23405a;--text:#e6f0f7;--mut:#8aa4b8;--acc:#2ec4b6;--warn:#ffb703;--bad:#ef476f;--ok:#4cd391}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--panel);border:1px solid var(--line);font-size:13px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.bad{background:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mut)}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--text);padding-top:18px}
+input,select,textarea{width:100%;margin-top:4px;padding:9px 10px;background:#0b1620;color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit}
+input[type=checkbox]{width:auto;margin:0}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#04201d;border-color:var(--acc);font-weight:700}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mut{color:var(--mut)}.sm{font-size:12.5px}
+.banner{padding:10px 12px;border-radius:10px;margin-bottom:12px;border:1px solid var(--line);background:var(--panel)}
+.banner.bad{border-color:var(--bad);background:#3a1620}
+.banner.warn{border-color:var(--warn);background:#3a2e10}
+.ctl.on{background:var(--acc);color:#04201d;border-color:var(--acc)}
+.ctl.on small{color:#04201d}
+.ctl.bad{border-color:var(--bad);color:var(--bad);border-style:dashed}
+.bar{height:12px;background:#0b1620;border:1px solid var(--line);border-radius:6px;position:relative;overflow:hidden;margin:4px 0 10px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--acc)}
+.bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--mut)}
+.badge{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:99px;font-size:12px;background:#0b1620;border:1px solid var(--line);color:var(--mut)}
+.badge.ok{color:var(--ok);border-color:#2b6b50}.badge.warn{color:var(--warn);border-color:#7a5a10}.badge.bad{color:var(--bad);border-color:#7a2538}
+.maprow{border-top:1px solid var(--line);padding:12px 0}
+.maprow:first-of-type{border-top:0}
+.dev{border-top:1px solid var(--line);padding:12px 0;display:grid;gap:8px}
+.dev:first-of-type{border-top:0}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:4px 0}
+pre{margin:0;max-height:220px;overflow:auto;font-size:12px;color:var(--mut);white-space:pre-wrap}
+details summary{cursor:pointer;color:var(--mut);font-weight:600}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#000c;color:#fff;border:1px solid var(--line);padding:10px 14px;border-radius:10px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.kb{display:inline-block;min-width:34px;text-align:center}
+textarea{min-height:110px}
+
+html,body{overscroll-behavior:none;touch-action:manipulation}
+#app{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;max-width:520px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.top{display:flex;align-items:center;gap:8px}
+.top .pill{flex:1;max-width:none;min-width:0;padding:8px 14px;min-height:44px;border-radius:99px;background:var(--panel);text-align:left;justify-content:flex-start}
+.ib{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;flex:none}
+.ib svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#drive{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:14px;padding:14px 0 4px;min-height:0}
+#drive .banner{margin:0}
+.pad{position:relative;width:min(76vw,38vh,320px);width:min(76vw,38dvh,320px);aspect-ratio:1;margin:0 auto;border-radius:50%;background:radial-gradient(circle,#16304a 0,#0f2133 70%);border:2px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.pad::before,.pad::after{content:"";position:absolute;background:var(--line);opacity:.5}
+.pad::before{left:50%;top:8%;bottom:8%;width:1px}
+.pad::after{top:50%;left:8%;right:8%;height:1px}
+.knob{position:absolute;left:50%;top:50%;width:33%;height:33%;margin:-16.5% 0 0 -16.5%;border-radius:50%;background:var(--acc);box-shadow:0 4px 14px #0008;pointer-events:none;transition:transform .06s}
+.btns{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ctl{min-height:clamp(56px,9vh,80px);min-height:clamp(56px,9dvh,80px);font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px}
+.ctl small{font-weight:400;color:var(--mut);font-size:11px}
+.estop{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:800;letter-spacing:.04em}
+.estop.big{width:100%;min-height:clamp(54px,9vh,72px);min-height:clamp(54px,9dvh,72px);font-size:18px;border-radius:14px}
+.estop.sm{padding:8px 12px;min-height:40px}
+#fbWrap .bar{margin:2px 0 6px}
+.page{position:fixed;inset:0;z-index:30;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:none}
+.page.open{display:block}
+.pwrap{max-width:520px;margin:0 auto;padding:0 14px max(28px,env(safe-area-inset-bottom))}
+.ptop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 0 10px;background:var(--bg);border-bottom:1px solid var(--line);margin-bottom:12px}
+.ptop h2{flex:1;margin:0;font-size:18px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <button class="pill" id="hstat" data-open="devices" aria-label="Connection status, opens Devices"><i class="dot"></i><span>Not connected</span></button>
+    <button class="ib" data-open="devices" aria-label="Devices" title="Devices"><svg viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></button>
+    <button class="ib" data-open="map" aria-label="Mappings" title="Mappings"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M7 10v4M5 12h4M15.5 11h.01M18 13h.01"/></svg></button>
+    <button class="ib" data-open="set" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  </div>
+  <main id="drive">
+    <div class="banner bad" id="estopBanner" hidden>Emergency stop is latched. Controls are disabled. <button id="rearm" class="pri">Re-arm</button></div>
+    <div class="banner warn" id="unsup" hidden></div>
+    <div class="banner" id="driveWarn" hidden></div>
+    <div><div class="pad" id="pad"><div class="knob" id="knob"></div></div><div class="mono mut sm" id="joyRead" style="text-align:center;margin-top:8px">X 0 · Y 0 · L 0 · R 0</div></div>
+    <div class="btns" id="btns"></div>
+    <div id="fbWrap" hidden><div id="fb"></div><div class="mono mut sm" id="fbRaw">No notifications received.</div></div>
+    <button class="estop big" data-estop="1">EMERGENCY STOP</button>
+  </main>
+</div>
+<section class="page" id="p-devices"><div class="pwrap"><div class="ptop"><button class="ib" data-back="1" aria-label="Back to controller"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Devices</h2><button class="estop sm" data-estop="1">STOP</button></div><div id="b-devices"></div></div></section>
+<section class="page" id="p-map"><div class="pwrap"><div class="ptop"><button class="ib" data-back="1" aria-label="Back to controller"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Mappings</h2><button class="estop sm" data-estop="1">STOP</button></div><div id="b-map"></div></div></section>
+<section class="page" id="p-set"><div class="pwrap"><div class="ptop"><button class="ib" data-back="1" aria-label="Back to controller"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button><h2>Settings</h2><button class="estop sm" data-estop="1">STOP</button></div><div id="b-set"></div></div></section>
+<div id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gp=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const sp=(o,p,v)=>{const ks=p.split('.');const l=ks.pop();ks.reduce((a,k)=>a[k],o)[l]=v};
+const lk=s=>String(s||'').toLowerCase();
+const keyName=k=>!k?'— none —':k===' '?'Space':k.length===1?k.toUpperCase():k;
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase();
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- persistent state ---------- */
+const LS='boatlink.v1';
+const defaults=()=>({
+  service:'6e400001-b5a9-f393-e0a9-e50e24dcca9e',
+  writeChar:'6e400002-b5a9-f393-e0a9-e50e24dcca9e',
+  notifyChar:'6e400003-b5a9-f393-e0a9-e50e24dcca9e',
+  writeMode:'auto',
+  refreshMs:100,
+  stopPayload:'53',
+  stopRepeats:3,
+  stopOnRelease:true, stopOnDisconnect:true, stopOnHidden:true,
+  estopKey:'Escape',
+  filters:{acceptAll:false,nameExact:'',namePrefix:'',mfrId:'',mfrData:'',svcDataUuid:'',svcData:''},
+  joy:{mode:'analog',deadzone:10,max:100,invX:false,invY:false,template:'4A {X} {Y}',keys:{up:'w',down:'s',left:'a',right:'d'}},
+  buttons:[
+    {label:'Forward',key:'ArrowUp',mode:'hold',down:'46',up:''},
+    {label:'Left',key:'ArrowLeft',mode:'hold',down:'4C',up:''},
+    {label:'Stop',key:'',mode:'tap',down:'53',up:''},
+    {label:'Right',key:'ArrowRight',mode:'hold',down:'52',up:''},
+    {label:'Back',key:'ArrowDown',mode:'hold',down:'42',up:''},
+    {label:'Horn',key:'h',mode:'tap',down:'48',up:''}
+  ],
+  feedback:{left:'',right:'',signed:true}
+});
+const CTL_KEYS=['joy','buttons','stopPayload','stopRepeats','stopOnRelease','stopOnDisconnect','stopOnHidden','refreshMs','estopKey','feedback','writeMode'];
+function dm(b,o){
+  if(b===null||typeof b!=='object'||Array.isArray(b)) return o===undefined?b:o;
+  const r={...b};
+  if(o&&typeof o==='object'&&!Array.isArray(o)) for(const k in o) r[k]=(k in b)?dm(b[k],o[k]):o[k];
+  return r;
+}
+function loadState(){
+  try{const j=JSON.parse(localStorage.getItem(LS));if(j) return {cfg:dm(defaults(),j.cfg||{}),profiles:j.profiles||{},devices:j.devices||{}}}catch(e){}
+  return {cfg:defaults(),profiles:{},devices:{}};
+}
+let S=loadState();
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+
+/* ---------- runtime state ---------- */
+const R={device:null,server:null,wch:null,nch:null,connected:false,connecting:false,valid:false,checks:[],
+  estop:false,pointer:{x:0,y:0,active:false},keys:new Set(),held:[],joyWas:false,alt:0,
+  fb:null,fbT:0,log:[],lastTx:null,capture:null};
+const ZERO={X:0,Y:0,L:0,R:0,XU:128,YU:128,LU:128,RU:128};
+const hasBT=!!navigator.bluetooth;
+let openPage=null;
+
+/* ---------- helpers ---------- */
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3800)}
+function log(m,lvl=''){
+  R.log.push(new Date().toLocaleTimeString()+'  '+m); if(R.log.length>120) R.log.shift();
+  const p=$('#log'); if(p){p.textContent=R.log.join('\n');p.scrollTop=p.scrollHeight}
+}
+function uuid(s){
+  s=String(s||'').trim().toLowerCase().replace(/^0x/,'');
+  if(/^[0-9a-f]{4}$/.test(s)||/^[0-9a-f]{8}$/.test(s)) return parseInt(s,16);
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(s)) return s;
+  throw new Error('"'+s+'" is not a valid UUID (use 4, 8 or full 128-bit form)');
+}
+const dn=d=>d.custom||d.name||'Unnamed device';
+const curName=()=>R.device?(S.devices[R.device.id]?dn(S.devices[R.device.id]):(R.device.name||'Unnamed device')):'';
+
+/* ---------- payload building ---------- */
+function build(tpl,v){
+  const out=[],errs=[];
+  const toks=String(tpl||'').trim().split(/[\s,]+/).filter(Boolean);
+  if(!toks.length) return {bytes:null,errs:['empty payload']};
+  for(const t of toks){
+    const m=t.match(/^\{(\w+)\}$/);
+    if(m){
+      const k=m[1].toUpperCase();
+      if(k in v) out.push(v[k]&255);
+      else if(k==='XOR') out.push(out.reduce((a,c)=>a^c,0));
+      else if(k==='SUM') out.push(out.reduce((a,c)=>a+c,0)&255);
+      else errs.push('unknown token '+t);
+    }else{
+      const h=t.replace(/^0x/i,'');
+      if(!/^([0-9a-f]{2})+$/i.test(h)){errs.push('invalid hex "'+t+'"');continue}
+      for(let i=0;i<h.length;i+=2) out.push(parseInt(h.substr(i,2),16));
+    }
+  }
+  return {bytes:errs.length?null:new Uint8Array(out),errs};
+}
+function writeMode(){
+  if(!R.wch) return null;
+  const p=R.wch.properties,m=S.cfg.writeMode;
+  if(m==='resp') return p.write?'resp':null;
+  if(m==='noresp') return p.writeWithoutResponse?'noresp':null;
+  return p.writeWithoutResponse?'noresp':p.write?'resp':null;
+}
+function status(tpl){
+  const b=build(tpl,ZERO);
+  if(!b.bytes) return {lvl:'bad',msg:b.errs.join('; ')};
+  const n=b.bytes.length;
+  if(n>512) return {lvl:'bad',msg:n+' bytes exceeds the 512-byte GATT value limit'};
+  if(R.connected){
+    if(!R.valid) return {lvl:'bad',msg:'Connected device failed validation'};
+    if(!writeMode()) return {lvl:'bad',msg:'Write mode "'+S.cfg.writeMode+'" is not supported by the characteristic'};
+  }
+  if(n>20) return {lvl:'warn',msg:n+' bytes — may exceed the default 20-byte BLE packet on some devices'};
+  return {lvl:'ok',msg:n+' byte'+(n===1?'':'s')+(R.connected?' · compatible':' · not checked against a device yet')};
+}
+
+/* ---------- BLE writing ---------- */
+let chain=Promise.resolve(),busy=0;
+function write(bytes,prio){
+  if(!R.connected||!R.valid||!R.wch) return Promise.resolve(false);
+  if(busy&&!prio) return Promise.resolve(false);
+  busy++;
+  const run=async()=>{
+    try{
+      const m=writeMode(),u8=bytes;
+      if(m==='noresp'&&R.wch.writeValueWithoutResponse) await R.wch.writeValueWithoutResponse(u8);
+      else if(R.wch.writeValueWithResponse) await R.wch.writeValueWithResponse(u8);
+      else await R.wch.writeValue(u8);
+      R.lastTx=hex(u8); const e=$('#lastTx'); if(e) e.textContent='Last sent: '+R.lastTx;
+      return true;
+    }catch(e){log('Write failed: '+e.message,'bad');return false}
+    finally{busy--}
+  };
+  chain=chain.then(run);
+  return chain;
+}
+function sendStop(n=1){
+  const b=build(S.cfg.stopPayload,ZERO);
+  if(!b.bytes){log('Stop payload is invalid: '+b.errs.join('; '));return}
+  for(let i=0;i<n;i++) write(b.bytes,true);
+}
+
+/* ---------- joystick / inputs ---------- */
+function joyVals(){
+  const j=S.cfg.joy;let x=0,y=0;
+  if(R.pointer.active){x=R.pointer.x;y=R.pointer.y}
+  else{
+    const k=R.keys,K=j.keys;
+    x=(k.has(lk(K.right))&&K.right?1:0)-(k.has(lk(K.left))&&K.left?1:0);
+    y=(k.has(lk(K.up))&&K.up?1:0)-(k.has(lk(K.down))&&K.down?1:0);
+    const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+  }
+  const rx=x,ry=y;
+  if(j.invX)x=-x; if(j.invY)y=-y;
+  if(Math.hypot(x,y)*100<j.deadzone){x=0;y=0}
+  if(j.mode==='snap8'){const s=v=>Math.abs(v)>.38?Math.sign(v):0;x=s(x);y=s(y)}
+  const mx=Math.min(127,Math.max(1,j.max|0));
+  const X=Math.round(x*mx),Y=Math.round(y*mx),cl=v=>Math.max(-mx,Math.min(mx,v));
+  const L=cl(Y+X),Rr=cl(Y-X),u=v=>Math.max(0,Math.min(255,128+Math.round(v*127)));
+  return {rx,ry,X,Y,L,R:Rr,active:X!==0||Y!==0,
+    tok:{X,Y,L,R:Rr,XU:u(X/mx),YU:u(Y/mx),LU:u(L/mx),RU:u(Rr/mx)}};
+}
+function uiJoy(j){
+  const k=$('#knob');if(!k)return;
+  const w=$('#pad').clientWidth*0.335;k.style.transform='translate('+(j.rx*w)+'px,'+(-j.ry*w)+'px)';
+  $('#joyRead').textContent='X '+j.X+' · Y '+j.Y+' · L '+j.L+' · R '+j.R;
+}
+const btnById=i=>S.cfg.buttons[i];
+function uiBtns(){$$('.ctl').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('on',R.held.includes(i))})}
+
+function press(i){
+  const b=btnById(i);if(!b||R.estop||!R.connected) return;
+  const st=status(b.down);if(st.lvl==='bad') return;
+  const bytes=build(b.down,ZERO).bytes;
+  if(b.mode==='tap'){write(bytes,true);return}
+  if(b.mode==='toggle'&&R.held.includes(i)){release(i,true);return}
+  if(!R.held.includes(i)) R.held.push(i);
+  write(bytes,true);uiBtns();
+}
+function release(i,force){
+  const b=btnById(i);if(!b) return;
+  if(b.mode==='tap'||(b.mode==='toggle'&&!force)) return;
+  if(!R.held.includes(i)) return;
+  R.held=R.held.filter(x=>x!==i);uiBtns();
+  if(R.held.length||R.estop) return;
+  let bytes=null;
+  if(b.up&&b.up.trim()) bytes=build(b.up,ZERO).bytes;
+  else if(S.cfg.stopOnRelease) bytes=build(S.cfg.stopPayload,ZERO).bytes;
+  if(bytes) write(bytes,true);
+}
+function releaseAll(sendStopToo){
+  R.pointer.active=false;R.keys.clear();R.held=[];R.joyWas=false;uiBtns();
+  if(sendStopToo&&R.connected&&R.valid) sendStop(1);
+}
+function estop(){
+  R.estop=true;R.pointer.active=false;R.keys.clear();R.held=[];R.joyWas=false;uiBtns();
+  sendStop(Math.max(1,S.cfg.stopRepeats|0));
+  log('EMERGENCY STOP latched');renderBanners();renderBtns();
+}
+function tick(){
+  const j=joyVals();uiJoy(j);
+  if(!R.connected||!R.valid||R.estop) return;
+  const hold=R.held.length?R.held[R.held.length-1]:null;
+  const doJoy=j.active,doBtn=hold!==null;
+  if(doJoy&&doBtn){R.alt^=1}
+  if(doJoy&&(!doBtn||R.alt)){
+    const b=build(S.cfg.joy.template,j.tok);if(b.bytes) write(b.bytes);
+    R.joyWas=true;
+  }else if(doBtn){
+    const b=btnById(hold);const bytes=b&&build(b.down,ZERO).bytes;if(bytes) write(bytes);
+  }
+  if(!doJoy&&R.joyWas){R.joyWas=false;if(S.cfg.stopOnRelease&&!doBtn) sendStop(1)}
+}
+let timer;
+function restartLoop(){clearInterval(timer);timer=setInterval(tick,Math.min(1000,Math.max(20,S.cfg.refreshMs|0||100)))}
+
+/* ---------- BLE connection ---------- */
+function describeFilter(){
+  const f=S.cfg.filters,p=[];
+  if(f.acceptAll) return 'Showing all nearby BLE devices. The configured GATT service is checked after you connect.';
+  if(S.cfg.service) p.push('advertises service '+S.cfg.service);
+  if(f.nameExact) p.push('name is "'+f.nameExact+'"');
+  if(f.namePrefix) p.push('name starts with "'+f.namePrefix+'"');
+  if(f.mfrId) p.push('manufacturer data company 0x'+f.mfrId.replace(/^0x/i,'')+(f.mfrData?' prefix '+f.mfrData:''));
+  if(f.svcDataUuid) p.push('service data '+f.svcDataUuid+(f.svcData?' prefix '+f.svcData:''));
+  return p.length?'Devices must match all of: '+p.join(', ')+'.':'No filter set. Add a service UUID, a filter, or show all devices.';
+}
+function buildRequest(){
+  const c=S.cfg,f=c.filters,opt={};
+  let svc;try{svc=uuid(c.service)}catch(e){throw new Error('Service UUID: '+e.message)}
+  opt.optionalServices=[svc];
+  if(f.acceptAll){opt.acceptAllDevices=true;return opt}
+  const fl={};
+  if(c.service) fl.services=[svc];
+  if(f.nameExact) fl.name=f.nameExact;
+  if(f.namePrefix) fl.namePrefix=f.namePrefix;
+  if(f.mfrId){
+    const id=parseInt(f.mfrId.replace(/^0x/i,''),16);
+    if(isNaN(id)) throw new Error('Manufacturer company ID must be hex, e.g. 004C');
+    const m={companyIdentifier:id};
+    if(f.mfrData){const b=build(f.mfrData,{});if(!b.bytes) throw new Error('Manufacturer data prefix: '+b.errs.join('; '));m.dataPrefix=b.bytes}
+    fl.manufacturerData=[m];opt.optionalManufacturerData=[id];
+  }
+  if(f.svcDataUuid){
+    const m={service:uuid(f.svcDataUuid)};
+    if(f.svcData){const b=build(f.svcData,{});if(!b.bytes) throw new Error('Service data prefix: '+b.errs.join('; '));m.dataPrefix=b.bytes}
+    fl.serviceData=[m];
+  }
+  if(!Object.keys(fl).length) throw new Error('Set a service UUID or a filter, or enable "Show all devices".');
+  opt.filters=[fl];return opt;
+}
+async function scan(){
+  if(!hasBT) return toast('Web Bluetooth is not available in this browser.');
+  let opt;try{opt=buildRequest()}catch(e){return toast(e.message)}
+  try{
+    const dev=await navigator.bluetooth.requestDevice(opt);
+    await connectDevice(dev);
+  }catch(e){
+    if(e.name==='NotFoundError'||/cancel/i.test(e.message)) toast('No device chosen.');
+    else{toast('Scan failed: '+e.message);log('Scan failed: '+e.message)}
+  }
+}
+function onDisc(){
+  const was=R.connected;
+  R.connected=false;R.valid=false;R.wch=null;R.nch=null;
+  releaseAll(false);
+  if(was){log('Link lost. Outputs zeroed locally; the device must stop on its own timeout.');toast('Connection lost. Joystick and buttons zeroed.')}
+  renderAll();
+}
+async function connectDevice(dev){
+  if(R.device&&R.device!==dev) R.device.removeEventListener('gattserverdisconnected',onDisc);
+  R.device=dev;dev.removeEventListener('gattserverdisconnected',onDisc);dev.addEventListener('gattserverdisconnected',onDisc);
+  R.connecting=true;R.checks=[];renderAll();
+  try{
+    log('Connecting to '+(dev.name||dev.id)+' …');
+    R.server=await dev.gatt.connect();
+    R.connected=true;
+    await validate();
+    saveDevice(dev);
+    log('Connected. Validation '+(R.valid?'passed':'FAILED'));
+  }catch(e){
+    R.connected=false;R.valid=false;
+    R.checks=[{lvl:'bad',msg:'Connection failed: '+e.message}];
+    log('Connect failed: '+e.message);toast('Connection failed: '+e.message);
+  }finally{R.connecting=false}
+  renderAll();
+  if(R.connected&&R.valid&&openPage==='devices') closeP();
+}
+async function validate(){
+  const c=S.cfg,checks=[];R.valid=false;R.wch=null;R.nch=null;
+  let svc;
+  try{svc=await R.server.getPrimaryService(uuid(c.service));checks.push({lvl:'ok',msg:'Service found: '+c.service})}
+  catch(e){checks.push({lvl:'bad',msg:'Service '+c.service+' not found on this device ('+(e.name||e.message)+'). Check the UUID in Settings.'});R.checks=checks;return}
+  try{
+    R.wch=await svc.getCharacteristic(uuid(c.writeChar));
+    const p=R.wch.properties,modes=[p.write&&'write',p.writeWithoutResponse&&'write without response'].filter(Boolean);
+    if(!modes.length) checks.push({lvl:'bad',msg:'Write characteristic exists but is not writable.'});
+    else{R.valid=true;checks.push({lvl:'ok',msg:'Write characteristic found ('+modes.join(' + ')+')'})}
+  }catch(e){checks.push({lvl:'bad',msg:'Write characteristic '+c.writeChar+' not found ('+(e.name||e.message)+')'})}
+  if(R.valid&&!writeMode()){R.valid=false;checks.push({lvl:'bad',msg:'Write mode "'+c.writeMode+'" is not supported by this characteristic. Change it in Settings.'})}
+  if(c.notifyChar){
+    try{
+      const ch=await svc.getCharacteristic(uuid(c.notifyChar)),p=ch.properties;
+      if(!p.notify&&!p.indicate) checks.push({lvl:'warn',msg:'Feedback characteristic cannot notify. Motor feedback disabled.'});
+      else{
+        await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',onNotify);R.nch=ch;
+        checks.push({lvl:'ok',msg:'Feedback notifications enabled'});
+      }
+    }catch(e){checks.push({lvl:'warn',msg:'Feedback characteristic not available ('+(e.name||e.message)+'). Driving still works.'})}
+  }
+  R.checks=checks;
+}
+function onNotify(ev){
+  const dv=ev.target.value,b=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);
+  R.fb=b;R.fbT=Date.now();renderFeedback();
+}
+async function disconnect(){
+  if(R.connected&&R.valid&&S.cfg.stopOnDisconnect){sendStop(Math.max(1,S.cfg.stopRepeats|0));await chain}
+  try{R.device&&R.device.gatt.disconnect()}catch(e){}
+  onDisc();
+}
+function saveDevice(dev){
+  const old=S.devices[dev.id]||{};
+  const c=S.cfg;
+  S.devices[dev.id]={id:dev.id,name:dev.name||old.name||'',custom:old.custom||'',profile:old.profile||'',lastSeen:Date.now(),
+    conn:{service:c.service,writeChar:c.writeChar,notifyChar:c.notifyChar,writeMode:c.writeMode}};
+  save();
+}
+async function reconnectSaved(id){
+  const d=S.devices[id];if(!d) return;
+  Object.assign(S.cfg,clone(d.conn));
+  if(d.profile&&S.profiles[d.profile]) Object.assign(S.cfg,clone(S.profiles[d.profile]));
+  save();restartLoop();
+  if(hasBT&&navigator.bluetooth.getDevices){
+    try{
+      const list=await navigator.bluetooth.getDevices(),dev=list.find(x=>x.id===id);
+      if(dev){await connectDevice(dev);return}
+    }catch(e){}
+  }
+  toast('Settings loaded. The browser has no remembered permission for this device, so scan to pick it again.');
+  renderAll();
+}
+
+/* ---------- rendering ---------- */
+function updateHeader(){
+  const h=$('#hstat'),d=h.firstElementChild,t=h.lastElementChild;
+  let cls='',txt='Not connected';
+  if(R.connecting){cls='warn';txt='Connecting…'}
+  else if(R.connected&&R.valid){cls='ok';txt=curName()||'Connected'}
+  else if(R.connected){cls='bad';txt='Not validated · '+curName()}
+  d.className='dot '+cls;t.textContent=txt;
+}
+function renderBanners(){
+  $('#estopBanner').hidden=!R.estop;
+  const u=$('#unsup');
+  u.hidden=hasBT;
+  if(!hasBT) u.textContent='Web Bluetooth is not available here. Use Chrome or Edge on Android, Windows, macOS, Linux or ChromeOS, opened over HTTPS or localhost and not inside an embedded frame. iOS Safari does not support it (the Bluefy browser does).';
+  const w=$('#driveWarn');
+  if(R.connecting){w.hidden=false;w.textContent='Connecting…'}
+  else if(!R.connected){w.hidden=false;w.innerHTML='<div class="row" style="justify-content:space-between"><span>No device connected.</span><button class="pri" data-act="scan">Scan &amp; connect</button></div>'}
+  else if(!R.valid){w.hidden=false;w.textContent='This device does not expose the configured service or characteristics. Controls are disabled. Open Devices for details.'}
+  else w.hidden=true;
+}
+function renderBtns(){
+  $('#btns').innerHTML=S.cfg.buttons.map((b,i)=>{
+    const st=status(b.down),bad=R.connected&&st.lvl==='bad';
+    return '<button class="ctl'+(bad?' bad':'')+'" data-i="'+i+'" title="'+esc(st.msg)+'"'+(R.estop?' disabled':'')+'>'+esc(b.label||'Button')+
+      '<small>'+(bad?'⚠ incompatible':esc(b.key?keyName(b.key):b.mode))+'</small></button>';
+  }).join('')||'<span class="mut">No buttons defined. Add some in Mappings.</span>';
+  uiBtns();
+}
+function renderFeedback(){
+  const f=S.cfg.feedback,box=$('#fb');if(!box) return;
+  $('#fbWrap').hidden=!String(f.left??'').trim()&&!String(f.right??'').trim();
+  const val=o=>{
+    const n=parseInt(o,10);if(isNaN(n)||!R.fb||n<0||n>=R.fb.length) return null;
+    const v=R.fb[n];return f.signed?(v>127?v-256:v):v-128;
+  };
+  const bar=(name,o)=>{
+    const v=val(o);
+    if(v===null) return '<div class="mut sm">'+name+': '+(o===''||o==null?'not configured (Settings → Feedback)':'no data')+'</div>';
+    const pct=Math.max(-100,Math.min(100,v/127*100)),l=pct<0?50+pct/2:50,w=Math.abs(pct)/2;
+    return '<div class="sm">'+name+' <b class="mono">'+v+'</b></div><div class="bar"><i style="left:'+l+'%;width:'+w+'%"></i></div>';
+  };
+  box.innerHTML=bar('Left motor',f.left)+bar('Right motor',f.right);
+  $('#fbRaw').textContent=R.fb?'Raw: '+hex(R.fb)+' · '+new Date(R.fbT).toLocaleTimeString():'No notifications received.';
+}
+function renderChecks(){
+  const el=$('#checks');if(!el) return;
+  const ic={ok:'✓',warn:'!',bad:'✕'},col={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--bad)'};
+  el.innerHTML=R.checks.map(c=>'<div class="check"><b style="color:'+col[c.lvl]+'">'+ic[c.lvl]+'</b><span>'+esc(c.msg)+'</span></div>').join('');
+}
+const F={
+  t:(l,p,ph='',cls='')=>'<label>'+l+'<input data-p="'+p+'" value="'+esc(gp(S.cfg,p))+'" placeholder="'+esc(ph)+'" class="'+cls+'" autocomplete="off" spellcheck="false"></label>',
+  n:(l,p,min,max)=>'<label>'+l+'<input type="number" data-p="'+p+'" value="'+esc(gp(S.cfg,p))+'" min="'+min+'" max="'+max+'"></label>',
+  s:(l,p,o)=>'<label>'+l+'<select data-p="'+p+'">'+o.map(([v,t])=>'<option value="'+v+'"'+(gp(S.cfg,p)===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label>',
+  c:(l,p)=>'<label class="chk"><input type="checkbox" data-p="'+p+'"'+(gp(S.cfg,p)?' checked':'')+'> '+l+'</label>',
+  k:(l,p)=>'<label>'+l+'<br><button data-cap="'+p+'" class="kb">'+esc(keyName(gp(S.cfg,p)))+'</button></label>'
+};
+function renderDevices(){
+  const conn=R.connected;
+  const saved=Object.values(S.devices).sort((a,b)=>b.lastSeen-a.lastSeen);
+  $('#b-devices').innerHTML=
+  '<div class="card"><h3>Scan &amp; connect</h3><p class="mut sm" id="fdesc"></p>'+
+  '<div class="row"><button class="pri" id="scan"'+(R.connecting?' disabled':'')+'>'+(conn?'Scan for another device':'Scan &amp; connect')+'</button>'+(conn?'<button id="disc">Disconnect</button>':'')+'</div>'+
+  '<p class="mut sm">Service UUID: <span class="mono">'+esc(S.cfg.service||'(none)')+'</span> · change in Settings.</p><div id="checks"></div></div>'+
+  (conn&&R.device?'<div class="card"><h3>Connected device</h3><label>Display name in BoatLink<input id="rn" value="'+esc(S.devices[R.device.id]?S.devices[R.device.id].custom:'')+'" placeholder="'+esc(R.device.name||'Unnamed device')+'"></label>'+
+    '<p class="mut sm">Advertised name: '+esc(R.device.name||'none')+'. Renaming only changes how BoatLink shows this device. A phone cannot change the peripheral\'s own BLE name.</p></div>':'')+
+  '<div class="card"><h3>Discovery filters</h3><div class="grid">'+
+  F.c('Show all nearby devices (ignore filters)','filters.acceptAll')+
+  F.t('Exact name (optional)','filters.nameExact','e.g. MY-BOAT')+
+  F.t('Name prefix (optional)','filters.namePrefix','e.g. BOAT-')+
+  F.t('Manufacturer company ID (hex)','filters.mfrId','e.g. 02E5','mono')+
+  F.t('Manufacturer data prefix (hex)','filters.mfrData','e.g. 01 02','mono')+
+  F.t('Service-data UUID','filters.svcDataUuid','e.g. fe95','mono')+
+  F.t('Service-data prefix (hex)','filters.svcData','e.g. 10','mono')+
+  '</div><p class="mut sm">Filters combine with AND. The device does not need a particular name. It only has to advertise the service UUID, or match another filter. If your firmware does not put the service UUID in its advertisement, enable "show all".</p></div>'+
+  '<div class="card"><h3>Saved devices</h3>'+
+  (saved.length?saved.map(d=>'<div class="dev"><div><b>'+esc(dn(d))+'</b><div class="mut sm">Advertised: '+esc(d.name||'none')+' · service '+esc(d.conn.service)+'</div></div>'+
+    '<div class="row"><button data-rc="'+esc(d.id)+'">Reconnect</button><button data-ren="'+esc(d.id)+'">Rename</button><button data-use="'+esc(d.id)+'">Load connection</button><button class="danger" data-forget="'+esc(d.id)+'">Forget</button></div>'+
+    '<label>Control profile for this device<select data-dprof="'+esc(d.id)+'"><option value="">(keep current mappings)</option>'+Object.keys(S.profiles).map(n=>'<option'+(d.profile===n?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label></div>').join(''):'<p class="mut">Devices you connect to are saved here with their UUIDs.</p>')+'</div><details class="card"><summary>Activity log</summary><p class="mut sm" id="lastTx">No command sent yet.</p><pre id="log"></pre></details>';
+  updateCompat();renderChecks();const lg=$('#log');if(lg)lg.textContent=R.log.join('\n');const lt=$('#lastTx');if(lt&&R.lastTx)lt.textContent='Last sent: '+R.lastTx;
+}
+function renderMap(){
+  const rows=S.cfg.buttons.map((b,i)=>'<div class="maprow"><div class="grid">'+
+    F.t('Label','buttons.'+i+'.label')+F.k('Key','buttons.'+i+'.key')+
+    F.s('Behaviour','buttons.'+i+'.mode',[['hold','Hold (send while pressed)'],['tap','Tap (send once)'],['toggle','Toggle on/off']])+
+    '</div><div class="grid">'+F.t('Press payload (hex)','buttons.'+i+'.down','46','mono')+F.t('Release payload (hex, blank = global stop)','buttons.'+i+'.up','','mono')+
+    '</div><span class="badge" data-cs="buttons.'+i+'.down"></span> <span class="badge" data-cs="buttons.'+i+'.up"></span> <button class="danger" data-del="'+i+'" style="float:right">Delete</button></div>').join('');
+  $('#b-map').innerHTML=
+  '<div class="card"><h3>Joystick</h3><div class="grid">'+
+  F.s('Mode','joy.mode',[['analog','Analog'],['snap8','Snap to 8 directions']])+
+  F.n('Dead zone (%)','joy.deadzone',0,60)+F.n('Max output (1–127)','joy.max',1,127)+
+  F.c('Invert X','joy.invX')+F.c('Invert Y','joy.invY')+'</div>'+
+  F.t('Payload template (hex + tokens)','joy.template','4A {X} {Y}','mono')+
+  '<span class="badge" data-cs="joy.template"></span>'+
+  '<p class="mut sm">Tokens: <span class="mono">{X} {Y} {L} {R}</span> signed bytes (-max…max), <span class="mono">{XU} {YU} {LU} {RU}</span> unsigned 0–255 centred on 128, <span class="mono">{XOR} {SUM}</span> checksum of all bytes before it. L/R are tank-mixed from Y±X. Example: <span class="mono">AA 01 {L} {R} {XOR}</span></p>'+
+  '<div class="grid">'+F.k('Key: up','joy.keys.up')+F.k('Key: down','joy.keys.down')+F.k('Key: left','joy.keys.left')+F.k('Key: right','joy.keys.right')+'</div></div>'+
+  '<div class="card"><h3>Buttons</h3>'+rows+'<div class="row" style="margin-top:10px"><button data-add="1">Add button</button><button data-resetbtn="1">Reset to defaults</button></div></div>'+
+  '<div class="card"><h3>Emergency stop key</h3><div class="grid">'+F.k('Key','estopKey')+'</div><p class="mut sm">Click a key box, then press the key you want. Esc cancels while capturing. Keyboard shortcuts are ignored while typing in a field.</p></div>';
+  updateCompat();
+}
+function renderSet(){
+  $('#b-set').innerHTML=
+  '<div class="card"><h3>BLE protocol</h3><div class="grid">'+
+  F.t('Service UUID','service','128-bit, or 16-bit like ffe0','mono')+
+  F.t('Write characteristic UUID','writeChar','','mono')+
+  F.t('Feedback (notify) characteristic UUID, optional','notifyChar','','mono')+
+  F.s('Write mode','writeMode',[['auto','Auto (prefer without response)'],['resp','With response'],['noresp','Without response']])+
+  F.n('Command refresh interval (ms)','refreshMs',20,1000)+
+  F.t('Stop payload (hex)','stopPayload','53','mono')+'</div>'+
+  '<span class="badge" data-cs="stopPayload"></span>'+
+  '<p class="mut sm">The defaults are the Nordic UART service and ASCII commands (F B L R S). They are examples only. Change them to match your firmware, then reconnect so the new UUIDs are validated.</p></div>'+
+  '<div class="card"><h3>Safety</h3><div class="grid">'+
+  F.c('Send stop when a control is released','stopOnRelease')+F.c('Send stop before disconnecting','stopOnDisconnect')+
+  F.c('Send stop when the page is hidden or loses focus','stopOnHidden')+F.n('Stop repeats on E-stop / disconnect','stopRepeats',1,10)+'</div>'+
+  '<p class="mut sm">A browser cannot send anything once the link has dropped. BoatLink zeros its own outputs on an unexpected disconnect, but the boat must also stop by itself if commands stop arriving. Build a timeout of roughly 3× the refresh interval into the firmware.</p></div>'+
+  '<div class="card"><h3>Motor feedback parsing</h3><div class="grid">'+
+  F.t('Left motor byte offset','feedback.left','blank = off')+F.t('Right motor byte offset','feedback.right','blank = off')+
+  F.c('Bytes are signed (otherwise centred on 128)','feedback.signed')+'</div></div>'+
+  '<div class="card"><h3>Control profiles</h3><div class="row"><input id="pname" placeholder="Profile name" style="max-width:240px;margin:0"><button class="pri" id="psave">Save current mappings</button></div>'+
+  '<div id="plist">'+Object.keys(S.profiles).map(n=>'<div class="row" style="margin-top:8px"><b style="flex:1">'+esc(n)+'</b><button data-pload="'+esc(n)+'">Load</button><button class="danger" data-pdel="'+esc(n)+'">Delete</button></div>').join('')+'</div>'+
+  '<p class="mut sm">Profiles store joystick, buttons, keys, payloads, refresh and safety settings. UUIDs are stored per device.</p></div>'+
+  '<div class="card"><h3>Backup</h3><div class="row"><button id="pexp">Export all as JSON</button><button id="pimp">Import JSON</button><button class="danger" id="preset">Reset everything</button></div>'+
+  '<textarea id="pjson" class="mono" placeholder="Exported JSON appears here. Paste JSON here to import."></textarea></div>';
+  updateCompat();
+}
+function updateCompat(){
+  const fd=$('#fdesc');if(fd) fd.textContent=describeFilter();
+  $$('[data-cs]').forEach(el=>{
+    const p=el.dataset.cs,v=gp(S.cfg,p);
+    if(/\.up$/.test(p)&&!String(v||'').trim()){el.className='badge';el.textContent='release: '+(S.cfg.stopOnRelease?'global stop':'nothing sent');return}
+    const s=status(v);el.className='badge '+s.lvl;el.textContent=(s.lvl==='ok'?'✓ ':s.lvl==='warn'?'! ':'✕ ')+s.msg;
+  });
+  renderBtns();renderFeedback();
+}
+function renderAll(){updateHeader();renderBanners();renderBtns();renderFeedback();renderDevices();}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.id==='rn'&&R.device&&S.devices[R.device.id]){S.devices[R.device.id].custom=el.value.trim();save();updateHeader();return}
+  const p=el.dataset&&el.dataset.p;if(!p) return;
+  let v;
+  if(el.type==='checkbox') v=el.checked;
+  else if(el.type==='number'){if(isNaN(el.valueAsNumber)) return;v=el.valueAsNumber}
+  else v=el.value;
+  sp(S.cfg,p,v);save();
+  if(p==='refreshMs') restartLoop();
+  updateCompat();
+});
+document.addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset&&el.dataset.dprof!==undefined){const d=S.devices[el.dataset.dprof];if(d){d.profile=el.value;save();if(el.value&&S.profiles[el.value]&&R.device&&R.device.id===d.id){Object.assign(S.cfg,clone(S.profiles[el.value]));save();renderAll();renderMap();renderSet();toast('Profile loaded.')}}}
+  if(el.id==='rn') renderDevices();
+});
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t) return;
+  if(t.dataset.open){openP(t.dataset.open);return}
+  if(t.dataset.back){closeP();return}
+  if(t.dataset.estop){estop();return}
+  if(t.dataset.cap){R.capture=t.dataset.cap;t.textContent='press a key…';return}
+  if(t.id==='scan'||t.dataset.act==='scan') return scan();
+  if(t.id==='disc') return disconnect();
+  if(t.id==='estop') return estop();
+  if(t.id==='rearm'){R.estop=false;renderBanners();renderBtns();log('E-stop re-armed');return}
+  if(t.dataset.rc) return reconnectSaved(t.dataset.rc);
+  if(t.dataset.use){const d=S.devices[t.dataset.use];Object.assign(S.cfg,clone(d.conn));save();renderDevices();toast('Connection settings loaded.');return}
+  if(t.dataset.ren){const d=S.devices[t.dataset.ren],n=prompt('Display name for this device in BoatLink:',d.custom||d.name||'');if(n!==null){d.custom=n.trim();save();updateHeader();renderDevices()}return}
+  if(t.dataset.forget){if(confirm('Forget this saved device?')){delete S.devices[t.dataset.forget];save();renderDevices()}return}
+  if(t.dataset.add){S.cfg.buttons.push({label:'New',key:'',mode:'hold',down:'',up:''});save();renderMap();return}
+  if(t.dataset.del!==undefined){S.cfg.buttons.splice(+t.dataset.del,1);R.held=[];save();renderMap();return}
+  if(t.dataset.resetbtn){if(confirm('Reset buttons to defaults?')){S.cfg.buttons=defaults().buttons;save();renderMap()}return}
+  if(t.id==='psave'){const n=$('#pname').value.trim();if(!n) return toast('Enter a profile name.');const o={};CTL_KEYS.forEach(k=>o[k]=clone(S.cfg[k]));S.profiles[n]=o;save();renderSet();toast('Profile saved.');return}
+  if(t.dataset.pload){Object.assign(S.cfg,clone(S.profiles[t.dataset.pload]));save();restartLoop();renderAll();renderSet();toast('Profile loaded.');return}
+  if(t.dataset.pdel){delete S.profiles[t.dataset.pdel];save();renderSet();return}
+  if(t.id==='pexp'){$('#pjson').value=JSON.stringify(S,null,2);return}
+  if(t.id==='pimp'){try{const j=JSON.parse($('#pjson').value);S={cfg:dm(defaults(),j.cfg||{}),profiles:j.profiles||{},devices:j.devices||{}};save();restartLoop();renderAll();renderSet();toast('Imported.')}catch(err){toast('Invalid JSON: '+err.message)}return}
+  if(t.id==='preset'){if(confirm('Delete all saved devices, profiles and settings?')){S={cfg:defaults(),profiles:{},devices:{}};save();restartLoop();renderAll();renderSet()}return}
+});
+/* on-screen buttons */
+const btnsEl=$('#btns');
+btnsEl.addEventListener('pointerdown',e=>{const b=e.target.closest('.ctl');if(!b) return;e.preventDefault();b.setPointerCapture&&b.setPointerCapture(e.pointerId);press(+b.dataset.i)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>btnsEl.addEventListener(n,e=>{const b=e.target.closest('.ctl');if(b) release(+b.dataset.i)}));
+btnsEl.addEventListener('contextmenu',e=>e.preventDefault());
+/* joystick pad */
+const pad=$('#pad');
+function padMove(e){
+  const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=r.width*0.335;
+  let x=(e.clientX-cx)/rad,y=-(e.clientY-cy)/rad;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}
+  R.pointer.x=x;R.pointer.y=y;R.pointer.active=true;
+}
+pad.addEventListener('pointerdown',e=>{if(R.estop||!R.connected) return;e.preventDefault();pad.setPointerCapture(e.pointerId);padMove(e)});
+pad.addEventListener('pointermove',e=>{if(R.pointer.active) padMove(e)});
+['pointerup','pointercancel'].forEach(n=>pad.addEventListener(n,()=>{R.pointer.active=false}));
+pad.addEventListener('contextmenu',e=>e.preventDefault());
+/* keyboard */
+const typing=t=>t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+document.addEventListener('keydown',e=>{
+  if(R.capture){
+    e.preventDefault();
+    if(e.key!=='Escape'||R.capture==='estopKey'&&false){sp(S.cfg,R.capture,e.key)}
+    R.capture=null;save();
+    if(openPage==='map') renderMap();
+    return;
+  }
+  if(typing(e.target)||e.ctrlKey||e.metaKey||e.altKey) return;
+  const k=lk(e.key);
+  if(S.cfg.estopKey&&k===lk(S.cfg.estopKey)){e.preventDefault();estop();return}
+  if(R.estop||openPage) return;
+  const K=S.cfg.joy.keys;let used=false;
+  if(Object.values(K).some(x=>x&&lk(x)===k)){R.keys.add(k);used=true}
+  if(!e.repeat) S.cfg.buttons.forEach((b,i)=>{if(b.key&&lk(b.key)===k){press(i);used=true}});
+  if(used) e.preventDefault();
+});
+document.addEventListener('keyup',e=>{
+  const k=lk(e.key);R.keys.delete(k);
+  S.cfg.buttons.forEach((b,i)=>{if(b.key&&lk(b.key)===k) release(i)});
+});
+/* page visibility safety */
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.cfg.stopOnHidden) releaseAll(true)});
+window.addEventListener('blur',()=>{if(S.cfg.stopOnHidden) releaseAll(true)});
+window.addEventListener('pagehide',()=>{if(S.cfg.stopOnHidden) releaseAll(true)});
+
+/* ---------- pages ---------- */
+function openP(n){
+  const active=R.held.length>0||R.pointer.active||R.joyWas;
+  releaseAll(active);
+  openPage=n;
+  if(n==='devices') renderDevices();
+  if(n==='map') renderMap();
+  if(n==='set') renderSet();
+  $$('.page').forEach(p=>p.classList.toggle('open',p.id==='p-'+n));
+  const pg=$('#p-'+n);if(pg) pg.scrollTop=0;
+}
+function closeP(){openPage=null;$$('.page').forEach(p=>p.classList.remove('open'));renderAll()}
+
+/* ---------- start ---------- */
+try{if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
+restartLoop();renderAll();
+</script>
+</body>
+</html>
