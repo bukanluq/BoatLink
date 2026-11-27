@@ -1,409 +1,2817 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BoatLink</title>
-<style>
-:root{
-  --bg:#E9ECE4;--panel:#F7F8F4;--ink:#14222B;--ink2:#4A5A63;--line:#B9C2BA;
-  --accent:#D9480F;--on-accent:#fff;--teal:#0B6E6E;--on-teal:#fff;
-  --font:"Bahnschrift","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
-  --mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,monospace;
-  box-sizing:border-box;
-  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
-  color-scheme:light;
-}
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0F1A20;--panel:#17252D;--ink:#E8EEEA;--ink2:#9FB1B8;--line:#2D3F48;
-    --accent:#FF7A3D;--on-accent:#1A0D05;--teal:#4FC3BD;--on-teal:#06201F;color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#0F1A20;--panel:#17252D;--ink:#E8EEEA;--ink2:#9FB1B8;--line:#2D3F48;
-  --accent:#FF7A3D;--on-accent:#1A0D05;--teal:#4FC3BD;--on-teal:#06201F;color-scheme:dark;
-}
-*,*::before,*::after{box-sizing:inherit}
-html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.4 var(--font);overflow:hidden;
-  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
-button:disabled{cursor:not-allowed}
-:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BoatLink — Tactical BLE RC Controller</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Rajdhani', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#070a0f',
+              900: '#0c1118',
+              850: '#111822',
+              800: '#161f2c',
+              700: '#1f2c3d',
+            },
+            tactical: {
+              cyan: '#00e5ff',
+              emerald: '#10b981',
+              amber: '#f59e0b',
+              crimson: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
 
-.app{display:grid;grid-template-rows:auto 1fr;height:100%;min-width:0}
-header{display:flex;align-items:center;gap:12px;padding:6px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
-.brand{font-weight:700;letter-spacing:.02em;font-size:1.05rem;margin-right:6px}
-nav{display:flex;gap:4px;flex:1;min-width:0}
-nav button{min-height:44px;min-width:44px;padding:0 clamp(10px,2.4vw,22px);background:none;border:0;border-bottom:3px solid transparent;
-  border-radius:0;color:var(--ink2);font-weight:600}
-nav button:hover{color:var(--ink)}
-nav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--teal)}
-.link{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;
-  display:flex;align-items:center;gap:8px;touch-action:manipulation}
-.link:hover{border-color:var(--ink2)}
-.link .glyph{font-family:var(--mono);color:var(--accent)}
-.link[data-state="up"] .glyph{color:var(--teal)}
+    input, select, textarea {
+      user-select: text;
+    }
 
-main{min-height:0;position:relative}
-.panel{display:none;height:100%;overflow:auto;padding:clamp(10px,2.2vw,22px)}
-.panel.on{display:block}
-#drive.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:clamp(10px,2vw,24px);align-items:center;overflow:hidden}
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #070a0f;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
 
-/* Joystick: bearing-dial ticks are the identity motif, repeated on the d-pad ring label */
-.stick-wrap{display:grid;place-items:center;min-width:0}
-.stick{--d:min(52dvh,30vw,280px);width:var(--d);height:var(--d);border-radius:50%;position:relative;touch-action:none;
-  background:var(--panel);border:2px solid var(--line)}
-.stick::before{content:"";position:absolute;inset:6%;border-radius:50%;
-  background:repeating-conic-gradient(var(--ink2) 0 .7deg,transparent .7deg 15deg);
-  -webkit-mask:radial-gradient(circle,transparent 86%,#000 87%);mask:radial-gradient(circle,transparent 86%,#000 87%);opacity:.7}
-.stick .ax{position:absolute;font-family:var(--mono);font-weight:700;color:var(--ink2);font-size:.85rem}
-.ax.f{top:11%;left:50%;transform:translateX(-50%)}.ax.b{bottom:11%;left:50%;transform:translateX(-50%)}
-.ax.l{left:11%;top:50%;transform:translateY(-50%)}.ax.r{right:11%;top:50%;transform:translateY(-50%)}
-.knob{position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;
-  background:var(--ink);border:4px solid var(--panel);box-shadow:0 0 0 2px var(--line)}
-.stick[data-cmd] .knob{background:var(--teal)}
-.stick[data-locked="1"]{opacity:.45}
+    /* Tactical grid background */
+    .tactical-grid {
+      background-image:
+        linear-gradient(to right, rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
 
-.center{display:grid;gap:clamp(8px,1.6dvh,14px);min-width:0;align-content:center}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
-.card h2{margin:0 0 6px;font-size:.78rem;font-weight:600;color:var(--ink2);text-transform:none}
-.readout{font:700 clamp(1.6rem,7dvh,2.6rem)/1 var(--mono)}
-.speed{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.speed button{min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:700;touch-action:manipulation}
-.speed button[aria-pressed="true"]{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
-.log{margin:0;padding:0;list-style:none;font:.78rem/1.5 var(--mono);color:var(--ink2);min-height:6em}
-.log li.bad{color:var(--accent)}
-.note{margin:6px 0 0;font-size:.78rem;color:var(--ink2)}
-.estop{min-height:clamp(56px,13dvh,84px);border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);
-  font-weight:800;font-size:1.15rem;letter-spacing:.04em}
-.estop:active{filter:brightness(.88)}
-.estop[data-latched="1"]{background:var(--ink);color:var(--bg)}
+    /* Chamfered tactical panel accents */
+    .hud-card {
+      background: linear-gradient(145deg, rgba(17, 24, 34, 0.92), rgba(12, 17, 24, 0.96));
+      border: 1px solid rgba(56, 189, 248, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
 
-.pad{--s:min(18dvh,11vw,92px);display:grid;grid-template-columns:repeat(3,var(--s));grid-template-rows:repeat(3,var(--s));gap:8px;justify-content:center}
-.pad button{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-weight:800;font-family:var(--mono);font-size:1.2rem}
-.pad button:hover{border-color:var(--ink2)}
-.pad button.down,.pad button:active{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
-.pad .F{grid-area:1/2}.pad .L{grid-area:2/1}.pad .S{grid-area:2/2;font-size:.9rem}.pad .R{grid-area:2/3}.pad .B{grid-area:3/2}
-.pad .S{background:var(--bg)}
+    .hud-card-glow {
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.08), inset 0 1px 0 rgba(0, 229, 255, 0.14);
+    }
 
-table{border-collapse:collapse;width:100%;max-width:640px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{font-size:.78rem;color:var(--ink2);font-weight:600}
-td code{font-family:var(--mono);font-weight:700}
-.panel h1{font-size:1.1rem;margin:0 0 4px}.panel p{max-width:60ch;color:var(--ink2);margin:4px 0 14px}
-.empty{border:1px dashed var(--line);border-radius:6px;padding:18px;max-width:520px}
-.empty strong{display:block;margin-bottom:4px}
+    /* Custom scrollbars for sub-tabs only */
+    .tactical-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .tactical-scroll::-webkit-scrollbar-track {
+      background: #0c1118;
+    }
+    .tactical-scroll::-webkit-scrollbar-thumb {
+      background: #1f2c3d;
+      border-radius: 9999px;
+    }
+    .tactical-scroll::-webkit-scrollbar-thumb:hover {
+      background: #00e5ff;
+    }
 
-#rotate{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);place-items:center;text-align:center;padding:24px;font-size:1.1rem}
-@media (orientation:portrait){#rotate{display:grid}}
-@media (max-height:420px){
-  header{padding:2px 10px}.brand{display:none}.card{padding:6px 10px}.note{display:none}.log{min-height:4.5em}
-}
-@media (max-width:760px) and (orientation:landscape){
-  #drive.on{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
-  .stick .ax{font-size:.7rem}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+    /* Joystick Ring Glow */
+    .joystick-pad {
+      touch-action: none;
+      background: radial-gradient(circle at center, rgba(0, 229, 255, 0.07) 0%, rgba(12, 17, 24, 0.95) 70%);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(0, 229, 255, 0.22);
+    }
+
+    .joystick-knob {
+      touch-action: none;
+      background: radial-gradient(circle at 35% 35%, #22d3ee, #0284c7 65%, #0c4a6e 100%);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7), 0 0 16px rgba(0, 229, 255, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .joystick-knob.dragging {
+      transition: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.8), 0 0 26px rgba(0, 229, 255, 0.75), inset 0 2px 4px rgba(255, 255, 255, 0.6);
+    }
+
+    /* Tactical control buttons */
+    .ctrl-btn {
+      background: linear-gradient(180deg, #182232 0%, #101722 100%);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: all 0.08s ease;
+      touch-action: none;
+    }
+
+    .ctrl-btn:hover {
+      border-color: rgba(0, 229, 255, 0.45);
+    }
+
+    .ctrl-btn.active-press,
+    .ctrl-btn:active {
+      transform: translateY(1px) scale(0.97);
+      background: linear-gradient(180deg, rgba(0, 229, 255, 0.24) 0%, rgba(2, 132, 199, 0.28) 100%);
+      border-color: #00e5ff;
+      box-shadow: 0 0 16px rgba(0, 229, 255, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+
+    .ctrl-btn.toggled-on {
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.26) 0%, rgba(5, 150, 105, 0.32) 100%);
+      border-color: #10b981;
+      box-shadow: 0 0 14px rgba(16, 185, 129, 0.35);
+      color: #ecfdf5;
+    }
+
+    /* Emergency Stop Button */
+    .estop-btn {
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border: 1px solid #f87171;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+    .estop-btn:hover {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.55);
+    }
+    .estop-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Portrait Orientation Guard */
+    #portrait-overlay {
+      display: none;
+    }
+    @media screen and (orientation: portrait) and (max-width: 900px) {
+      #portrait-overlay {
+        display: flex;
+      }
+    }
+
+    @keyframes pulseFast {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+    .animate-pulse-fast {
+      animation: pulseFast 1.1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
 </head>
-<body>
-<div id="rotate" role="alert">Rotate your device to landscape to use BoatLink.</div>
-<div class="app">
-  <header>
-    <span class="brand">BoatLink</span>
-    <nav role="tablist" aria-label="Sections">
-      <button role="tab" id="t-drive" aria-selected="true" aria-controls="drive" data-tab="drive">Drive</button>
-      <button role="tab" id="t-devices" aria-selected="false" aria-controls="devices" data-tab="devices" tabindex="-1">Devices</button>
-      <button role="tab" id="t-mappings" aria-selected="false" aria-controls="mappings" data-tab="mappings" tabindex="-1">Mappings</button>
-      <button role="tab" id="t-settings" aria-selected="false" aria-controls="settings" data-tab="settings" tabindex="-1">Settings</button>
-    </nav>
-    <button class="link" id="link" data-state="down" title="Open Devices"><span class="glyph" aria-hidden="true">&#x25CC;</span><span id="linkText">No link</span></button>
-  </header>
+<body class="tactical-grid select-none">
 
-  <main>
-    <section class="panel on" id="drive" role="tabpanel" aria-labelledby="t-drive">
-      <div class="stick-wrap">
-        <div class="stick" id="stick" role="application" aria-label="Joystick, four directions. Arrow keys also work.">
-          <span class="ax f">F</span><span class="ax b">B</span><span class="ax l">L</span><span class="ax r">R</span>
-          <div class="knob" id="knob"></div>
-        </div>
+  <!-- PORTRAIT ORIENTATION GUARD OVERLAY -->
+  <div id="portrait-overlay" class="fixed inset-0 z-[100] bg-obsidian-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center">
+    <div class="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center mb-4 animate-bounce">
+      <svg class="w-8 h-8 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <rect x="4" y="2" width="16" height="20" rx="2" transform="rotate(90 12 12)"></rect>
+        <path d="M12 18h.01"></path>
+      </svg>
+    </div>
+    <h2 class="font-display text-2xl font-bold tracking-wider uppercase text-white mb-2">Landscape Orientation Required</h2>
+    <p class="text-sm text-slate-400 max-w-xs leading-relaxed">
+      BoatLink is engineered as a dual-hand tactical controller. Rotate your device horizontally to access the Drive deck.
+    </p>
+  </div>
+
+  <!-- TOAST / NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-[90] flex flex-col gap-1.5 pointer-events-none max-w-md w-full px-4"></div>
+
+  <!-- CUSTOM CONFIRMATION MODAL (No alert()/confirm() allowed) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="hud-card rounded-xl max-w-md w-full p-5 border border-cyan-500/30">
+      <h3 id="confirm-title" class="font-display text-lg font-bold tracking-wide text-white uppercase mb-2">Confirm Action</h3>
+      <p id="confirm-message" class="text-xs text-slate-300 leading-relaxed mb-5"></p>
+      <div class="flex justify-end gap-2.5">
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white">Confirm</button>
       </div>
+    </div>
+  </div>
 
-      <div class="center">
-        <div class="card"><h2>Command held</h2><div class="readout" id="held">S</div></div>
-        <div class="card">
-          <h2>Speed level</h2>
-          <div class="speed" id="speed">
-            <button data-lv="1" aria-pressed="false">1 &middot; 170</button>
-            <button data-lv="2" aria-pressed="true">2 &middot; 215</button>
-            <button data-lv="3" aria-pressed="false">3 &middot; 255</button>
+  <!-- MAIN LANDSCAPE APPLICATION SHELL -->
+  <div id="app-shell" class="w-screen h-screen flex flex-col overflow-hidden">
+
+    <!-- TOP TACTICAL NAVIGATION BAR -->
+    <header class="h-12 shrink-0 bg-obsidian-900/95 border-b border-slate-800/90 px-3 flex items-center justify-between gap-2 z-30">
+      <!-- Brand + Active Device Status -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="w-7 h-7 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center">
+            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M2 20c2-1 4-1 6 0s4 1 6 0 4-1 6 0" />
+              <path d="M4 16l2-7h12l2 7" />
+              <path d="M9 9V5h6v4" />
+            </svg>
           </div>
-          <p class="note" id="speedNote">Boat default at power-up. The firmware does not confirm speed changes.</p>
+          <span class="font-display font-bold text-lg tracking-wider text-white uppercase">Boat<span class="text-cyan-400">Link</span></span>
         </div>
-        <div class="card"><h2>Recent commands</h2><ul class="log" id="log" aria-live="off"></ul>
-          <p class="note">Telemetry: this firmware sends nothing back.</p></div>
-        <button class="estop" id="estop" data-latched="0">EMERGENCY STOP</button>
+
+        <div class="h-4 w-px bg-slate-800 shrink-0"></div>
+
+        <!-- Connection & Compatibility Pill -->
+        <div id="top-conn-pill" class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-obsidian-850 border border-slate-800 text-[11px] font-mono truncate">
+          <span id="top-conn-dot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+          <span id="top-device-name" class="text-slate-300 font-semibold truncate max-w-[130px] sm:max-w-[190px]">DISCONNECTED</span>
+          <span id="top-compat-badge" class="hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400">NO LINK</span>
+        </div>
       </div>
 
-      <div class="pad" id="pad" aria-label="Direction buttons">
-        <button class="F" data-cmd="F" aria-label="Forward">F</button>
-        <button class="L" data-cmd="L" aria-label="Spin left">L</button>
-        <button class="S" data-cmd="S" aria-label="Stop">STOP</button>
-        <button class="R" data-cmd="R" aria-label="Spin right">R</button>
-        <button class="B" data-cmd="B" aria-label="Backward">B</button>
+      <!-- 4 Main Navigation Tabs -->
+      <nav class="flex items-center bg-obsidian-950 p-1 rounded-xl border border-slate-800/90 shrink-0" role="tablist">
+        <button data-tab="drive" class="nav-tab-btn px-3 sm:px-4 py-1 rounded-lg text-xs font-semibold tracking-wide transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
+          Drive
+        </button>
+        <button data-tab="devices" class="nav-tab-btn px-3 sm:px-4 py-1 rounded-lg text-xs font-semibold tracking-wide transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+          Devices
+        </button>
+        <button data-tab="mappings" class="nav-tab-btn px-3 sm:px-4 py-1 rounded-lg text-xs font-semibold tracking-wide transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+          Mappings
+        </button>
+        <button data-tab="settings" class="nav-tab-btn px-3 sm:px-4 py-1 rounded-lg text-xs font-semibold tracking-wide transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+          Settings
+        </button>
+      </nav>
+
+      <!-- Quick Connect / E-Stop Header Actions -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="header-quick-connect" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-400/30 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M7 7l10 10-5 5V2l5 5L7 17" />
+          </svg>
+          <span id="header-connect-label">Scan BLE</span>
+        </button>
+        <button id="header-estop-btn" class="estop-btn px-3 py-1 rounded-lg font-display font-bold text-xs tracking-wider text-white uppercase flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+          E-STOP
+        </button>
       </div>
-    </section>
+    </header>
 
-    <section class="panel" id="devices" role="tabpanel" aria-labelledby="t-devices" hidden>
-      <h1>Devices</h1>
-      <div class="empty"><strong>No device connected</strong>
-        BLE scanning, filters and saved devices arrive in phase 6. The firmware you uploaded (phase_6.ino) has no BLE yet, so there is nothing to scan for until it gains a GATT service.</div>
-    </section>
+    <!-- MAIN CONTENT VIEWPORT (STRICTLY LANDSCAPE FIT) -->
+    <main class="flex-1 relative overflow-hidden">
 
-    <section class="panel" id="mappings" role="tabpanel" aria-labelledby="t-mappings" hidden>
-      <h1>Mappings</h1>
-      <p>Current defaults, read only. Editing, custom buttons and profiles arrive in phase 9.</p>
-      <table><thead><tr><th>Action</th><th>Sends</th><th>Keys</th></tr></thead><tbody id="mapRows"></tbody></table>
-    </section>
+      <!-- =====================================================================
+           TAB 1: DRIVE (CLEAN CONTROLLER ONLY — NO SETTINGS/EDITORS)
+           ===================================================================== -->
+      <section id="tab-drive" class="tab-panel w-full h-full p-2.5 sm:p-3.5 grid grid-cols-12 gap-2.5 sm:gap-3.5 overflow-hidden">
 
-    <section class="panel" id="settings" role="tabpanel" aria-labelledby="t-settings" hidden>
-      <h1>Settings</h1>
-      <p>Protocol taken from phase_6.ino. Each command is one ASCII character, case-insensitive on the board.</p>
-      <table><thead><tr><th>Char</th><th>Effect on the boat</th></tr></thead><tbody>
-        <tr><td><code>F</code></td><td>Both motors forward, auto-stop after 2 s</td></tr>
-        <tr><td><code>B</code></td><td>Both motors backward, auto-stop after 2 s</td></tr>
-        <tr><td><code>L</code></td><td>Spin left, auto-stop after 2 s</td></tr>
-        <tr><td><code>R</code></td><td>Spin right, auto-stop after 2 s</td></tr>
-        <tr><td><code>S</code></td><td>Stop immediately</td></tr>
-        <tr><td><code>1</code> <code>2</code> <code>3</code></td><td>Speed PWM 170, 215, 255</td></tr>
-      </tbody></table>
-      <p>Command refresh interval: <strong id="refreshVal"></strong> ms. It must stay well under the firmware&rsquo;s 2000 ms auto-stop. Editing it arrives with persistence in phase 11.</p>
-    </section>
-  </main>
-</div>
+        <!-- LEFT ZONE: FOUR-AXIS JOYSTICK (4 FIXED AXES: +Y, -Y, -X, +X) -->
+        <div class="col-span-4 hud-card hud-card-glow rounded-2xl p-2.5 sm:p-3.5 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-mono uppercase tracking-widest text-cyan-400 block">4-Axis Helm Stick</span>
+              <span class="text-[11px] text-slate-400 font-mono">TX: <span id="joy-cmd-preview" class="text-slate-200">J,0,0</span></span>
+            </div>
+            <div class="text-right font-mono text-[11px]">
+              <div class="text-slate-400">X: <span id="joy-x-val" class="text-cyan-300 font-bold">0</span></div>
+              <div class="text-slate-400">Y: <span id="joy-y-val" class="text-emerald-300 font-bold">0</span></div>
+            </div>
+          </div>
 
-<script>
-"use strict";
-const Config = {
-  refreshMs: 500,
-  speeds: { "1": 170, "2": 215, "3": 255 },
-  keys: { KeyW:"F", ArrowUp:"F", KeyS:"B", ArrowDown:"B", KeyA:"L", ArrowLeft:"L", KeyD:"R", ArrowRight:"R", KeyX:"S" },
-  stickDeadzone: 0.4
-};
+          <!-- Interactive 4-Axis Virtual Thumbstick -->
+          <div class="flex-1 flex items-center justify-center my-1 min-h-0">
+            <div id="joystick-zone" class="joystick-pad relative rounded-full aspect-square h-full max-h-[210px] max-w-[210px] flex items-center justify-center cursor-grab">
+              <!-- Fixed 4-Axis Crosshairs & Labels -->
+              <div class="absolute inset-x-3 top-1/2 h-px bg-cyan-500/20 pointer-events-none"></div>
+              <div class="absolute inset-y-3 left-1/2 w-px bg-cyan-500/20 pointer-events-none"></div>
+              <!-- Deadzone Circle -->
+              <div id="joystick-deadzone-ring" class="absolute rounded-full border border-dashed border-amber-400/35 pointer-events-none" style="width: 24%; height: 24%;"></div>
+              <!-- 4 Fixed Axis Markers -->
+              <span class="absolute top-1.5 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold text-cyan-400/80 pointer-events-none">+Y FWD</span>
+              <span class="absolute bottom-1.5 left-1/2 -translate-x-1/2 text-[9px] font-mono font-bold text-cyan-400/80 pointer-events-none">-Y REV</span>
+              <span class="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] font-mono font-bold text-cyan-400/80 pointer-events-none">-X</span>
+              <span class="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-mono font-bold text-cyan-400/80 pointer-events-none">+X</span>
 
-// Firmware phase_6.ino is the source of truth for this set.
-const PROTOCOL = { move: ["F","B","L","R"], stop: "S", speed: ["1","2","3"] };
+              <!-- Draggable Thumb Knob -->
+              <div id="joystick-knob" class="joystick-knob w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border-2 border-cyan-200/70">
+                <div class="w-4 h-4 rounded-full border border-white/60 bg-cyan-300/30"></div>
+              </div>
+            </div>
+          </div>
 
-const Encoder = {
-  encode(ch) {
-    const known = PROTOCOL.move.includes(ch) || ch === PROTOCOL.stop || PROTOCOL.speed.includes(ch);
-    if (!known) return { ok: false, reason: "Not in this firmware's command set" };
-    return { ok: true, bytes: new Uint8Array([ch.charCodeAt(0)]) };
-  }
-};
+          <!-- Differential Motor Output Preview -->
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-800/80 font-mono text-[10px]">
+            <div class="bg-obsidian-950/80 rounded-lg px-2 py-1 flex items-center justify-between">
+              <span class="text-slate-400">DIFF L</span>
+              <span id="joy-diff-left" class="text-cyan-300 font-bold">0%</span>
+            </div>
+            <div class="bg-obsidian-950/80 rounded-lg px-2 py-1 flex items-center justify-between">
+              <span class="text-slate-400">DIFF R</span>
+              <span id="joy-diff-right" class="text-cyan-300 font-bold">0%</span>
+            </div>
+          </div>
+        </div>
 
-// Phase 6 replaces this with a Web Bluetooth transport exposing the same two members.
-const Transport = {
-  connected: false,
-  async write(bytes) { throw new Error("No transport"); }
-};
+        <!-- CENTER ZONE: TACTICAL TELEMETRY, SAFETY GUARD & THRUST HUD -->
+        <div class="col-span-4 hud-card rounded-2xl p-2.5 sm:p-3.5 flex flex-col justify-between overflow-hidden">
+          <!-- Top Connection & Safety State Banner -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">Telemetry & Link</span>
+              <div class="flex items-center gap-1.5">
+                <span id="watchdog-led" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                <span id="watchdog-label" class="text-[10px] font-mono text-slate-400">IDLE</span>
+              </div>
+            </div>
 
-const Log = {
-  rows: [],
-  add(ch, text, bad) {
-    const t = new Date().toLocaleTimeString([], { hour12: false });
-    this.rows.unshift({ t, ch, text, bad });
-    this.rows.length = Math.min(this.rows.length, 5);
-    const ul = document.getElementById("log");
-    ul.innerHTML = "";
-    for (const r of this.rows) {
-      const li = document.createElement("li");
-      if (r.bad) li.className = "bad";
-      li.textContent = r.t + "  " + r.ch + "  " + r.text;
-      ul.appendChild(li);
+            <!-- Safety Lock / Reconnect Neutral Guard Banner -->
+            <div id="safety-status-banner" class="rounded-xl px-3 py-2 bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div id="safety-headline" class="text-xs font-bold text-slate-200 truncate">Ready — Connect Peripheral</div>
+                <div id="safety-subtext" class="text-[10px] font-mono text-slate-400 truncate">Watchdog heartbeat: 150ms (400ms ESP32 limit)</div>
+              </div>
+              <button id="disarm-estop-btn" class="hidden shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-[10px] font-mono font-bold uppercase">
+                DISARM
+              </button>
+            </div>
+          </div>
+
+          <!-- Dual Motor Thrust Visualizer -->
+          <div class="my-auto py-1.5 space-y-2">
+            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400">
+              <span>PORT / LEFT THRUST</span>
+              <span id="hud-left-pct" class="text-cyan-300 font-bold">0%</span>
+            </div>
+            <div class="h-2.5 w-full bg-obsidian-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+              <div id="hud-left-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-75" style="width: 0%"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 pt-0.5">
+              <span>STARBOARD / RIGHT THRUST</span>
+              <span id="hud-right-pct" class="text-cyan-300 font-bold">0%</span>
+            </div>
+            <div class="h-2.5 w-full bg-obsidian-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+              <div id="hud-right-bar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-75" style="width: 0%"></div>
+            </div>
+
+            <!-- Speed Level & Packet Readout Grid -->
+            <div class="grid grid-cols-3 gap-1.5 pt-1 font-mono">
+              <div class="bg-obsidian-950/90 border border-slate-800/90 rounded-lg p-1.5 text-center">
+                <div class="text-[9px] text-slate-500 uppercase">Speed Gear</div>
+                <div id="hud-speed-level" class="text-xs font-bold text-amber-400">LVL 2 (215)</div>
+              </div>
+              <div class="bg-obsidian-950/90 border border-slate-800/90 rounded-lg p-1.5 text-center">
+                <div class="text-[9px] text-slate-500 uppercase">Last TX</div>
+                <div id="hud-last-tx" class="text-xs font-bold text-cyan-300 truncate">—</div>
+              </div>
+              <div class="bg-obsidian-950/90 border border-slate-800/90 rounded-lg p-1.5 text-center">
+                <div class="text-[9px] text-slate-500 uppercase">Last RX</div>
+                <div id="hud-last-rx" class="text-xs font-bold text-emerald-400 truncate">—</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center Emergency Stop & Quick Connect -->
+          <div class="grid grid-cols-3 gap-2">
+            <button id="drive-connect-btn" class="col-span-1 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 font-semibold text-xs py-2.5 px-2 flex flex-col items-center justify-center transition">
+              <span id="drive-connect-text">Connect</span>
+            </button>
+            <button id="drive-estop-btn" class="col-span-2 estop-btn rounded-xl font-display font-bold text-sm sm:text-base tracking-wider text-white uppercase py-2.5 px-3 flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"></polygon>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              EMERGENCY STOP
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT ZONE: DIRECTIONAL PAD + CUSTOM COMMAND BUTTONS -->
+        <div class="col-span-4 hud-card rounded-2xl p-2.5 sm:p-3.5 flex flex-col justify-between overflow-hidden">
+          <!-- Directional Pad Header -->
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-mono uppercase tracking-widest text-cyan-400">Directional Thrusters</span>
+            <span class="text-[10px] font-mono text-slate-400">Hold / Release &rarr; S</span>
+          </div>
+
+          <!-- 4-Way Tactical D-Pad -->
+          <div class="grid grid-cols-3 gap-1.5 max-w-[215px] w-full mx-auto my-1">
+            <div></div>
+            <button id="dpad-btn-up" data-dir="up" class="ctrl-btn rounded-xl py-2.5 sm:py-3 flex flex-col items-center justify-center">
+              <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg>
+              <span id="dpad-label-up" class="text-[10px] font-mono font-bold text-slate-200 mt-0.5">FWD (F)</span>
+            </button>
+            <div></div>
+
+            <button id="dpad-btn-left" data-dir="left" class="ctrl-btn rounded-xl py-2.5 sm:py-3 flex flex-col items-center justify-center">
+              <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+              <span id="dpad-label-left" class="text-[10px] font-mono font-bold text-slate-200 mt-0.5">LEFT (L)</span>
+            </button>
+
+            <button id="dpad-btn-stop" class="ctrl-btn rounded-xl py-2.5 sm:py-3 flex flex-col items-center justify-center border-red-500/40 bg-red-950/30">
+              <span class="text-[11px] font-mono font-bold text-red-400">STOP</span>
+              <span class="text-[9px] font-mono text-slate-400">(S)</span>
+            </button>
+
+            <button id="dpad-btn-right" data-dir="right" class="ctrl-btn rounded-xl py-2.5 sm:py-3 flex flex-col items-center justify-center">
+              <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+              <span id="dpad-label-right" class="text-[10px] font-mono font-bold text-slate-200 mt-0.5">RIGHT (R)</span>
+            </button>
+
+            <div></div>
+            <button id="dpad-btn-down" data-dir="down" class="ctrl-btn rounded-xl py-2.5 sm:py-3 flex flex-col items-center justify-center">
+              <span id="dpad-label-down" class="text-[10px] font-mono font-bold text-slate-200 mb-0.5">REV (B)</span>
+              <svg class="w-4 h-4 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div></div>
+          </div>
+
+          <!-- Custom Action Buttons Grid -->
+          <div class="pt-1.5 border-t border-slate-800/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">Auxiliary / Speed</span>
+              <span id="active-profile-badge" class="text-[9px] font-mono text-cyan-400 truncate max-w-[120px]">ESP32 Default</span>
+            </div>
+            <div id="drive-custom-buttons" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 max-h-[76px] overflow-y-auto tactical-scroll pr-0.5">
+              <!-- Populated dynamically by ControlMappingManager -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 2: DEVICES (BLE DISCOVERY, GATT VALIDATION & SAVED DEVICES)
+           ===================================================================== -->
+      <section id="tab-devices" class="tab-panel hidden w-full h-full p-3 sm:p-4 overflow-y-auto tactical-scroll">
+        <div class="max-w-7xl mx-auto grid grid-cols-12 gap-3.5">
+
+          <!-- Left Column: Discovery & Configurable Scan Filters -->
+          <div class="col-span-12 lg:col-span-5 hud-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <div>
+                <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">BLE Discovery & Filters</h2>
+                <p class="text-[11px] text-slate-400">Scan any peripheral without hardcoded device name locks</p>
+              </div>
+              <span id="web-ble-support-badge" class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">BLE READY</span>
+            </div>
+
+            <!-- Primary Connect Actions -->
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-scan-ble" class="col-span-1 py-2.5 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-cyan-500/20 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg>
+                Scan Hardware BLE
+              </button>
+              <button id="btn-connect-sim" class="col-span-1 py-2.5 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                Virtual ESP32 Sim
+              </button>
+            </div>
+
+            <button id="btn-disconnect-ble" class="hidden w-full py-2 px-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 font-semibold text-xs transition">
+              Disconnect Active Peripheral
+            </button>
+
+            <!-- Scan Filter Mode -->
+            <div class="space-y-2.5 pt-1 text-xs">
+              <div class="flex items-center justify-between bg-obsidian-950 p-2.5 rounded-xl border border-slate-800">
+                <div>
+                  <div class="font-semibold text-slate-200">Accept All Nearby Devices</div>
+                  <div class="text-[10px] text-slate-400">Bypass scan filters and request optional service access</div>
+                </div>
+                <input type="checkbox" id="filter-accept-all" class="w-4 h-4 accent-cyan-400 rounded" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Advertised Service UUID Filter</label>
+                <input type="text" id="filter-service-uuid" placeholder="6e400001-b5a9-f393-e0a9-e50e24dcca9e" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Optional Exact Name</label>
+                  <input type="text" id="filter-exact-name" placeholder="Any (leave blank)" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Optional Name Prefix</label>
+                  <input type="text" id="filter-name-prefix" placeholder="e.g. BoatLink or ESP" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Manufacturer ID (Hex)</label>
+                  <input type="text" id="filter-mfg-id" placeholder="e.g. 0x02E5 (Espressif)" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Mfg Data Prefix (Hex)</label>
+                  <input type="text" id="filter-mfg-data" placeholder="e.g. 01 A2" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Service Data UUID</label>
+                  <input type="text" id="filter-svc-data-uuid" placeholder="Optional 16/128-bit UUID" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Service Data Prefix (Hex)</label>
+                  <input type="text" id="filter-svc-data-hex" placeholder="e.g. FF 01" class="w-full bg-obsidian-950 border border-slate-700/80 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none" />
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-1">
+                <button id="btn-save-filters" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-semibold">
+                  Save Scan Filters
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: GATT Validation Inspector + Saved Devices -->
+          <div class="col-span-12 lg:col-span-7 space-y-3.5">
+
+            <!-- GATT Discovery & Protocol Validation Card -->
+            <div class="hud-card rounded-2xl p-4">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+                <div>
+                  <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">GATT Service & Protocol Validation</h2>
+                  <p class="text-[11px] text-slate-400">Verifies required Service, RX Write/WriteNR, and TX Notify endpoints</p>
+                </div>
+                <span id="gatt-status-badge" class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                  AWAITING LINK
+                </span>
+              </div>
+
+              <div id="gatt-validation-details" class="space-y-2 text-xs font-mono">
+                <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-slate-400">
+                  Connect to a BLE peripheral or launch the Virtual ESP32 Simulator to inspect discovered GATT services and characteristic permissions.
+                </div>
+              </div>
+
+              <!-- Save Current Connected Device Form -->
+              <div id="save-connected-device-box" class="hidden mt-3 pt-3 border-t border-slate-800">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-end gap-2">
+                  <div class="flex-1">
+                    <label class="block text-[11px] font-mono text-cyan-300 mb-1">
+                      BoatLink Local Display Alias <span class="text-slate-400">(Does NOT alter peripheral BLE advertised name)</span>
+                    </label>
+                    <input type="text" id="connected-device-alias-input" placeholder="e.g. Hull #1 - Twin Jet Boat" class="w-full bg-obsidian-950 border border-cyan-500/40 rounded-lg px-3 py-1.5 text-xs text-white outline-none" />
+                  </div>
+                  <button id="btn-save-current-device" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs shrink-0">
+                    Save Device Profile
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Saved Devices & Known Profiles -->
+            <div class="hud-card rounded-2xl p-4">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+                <div>
+                  <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">Saved Devices & Profiles</h2>
+                  <p class="text-[11px] text-slate-400">Stored locally in browser storage with custom UUIDs, write modes & mapping profiles</p>
+                </div>
+                <span id="saved-devices-count" class="text-xs font-mono text-cyan-400">0 Saved</span>
+              </div>
+
+              <div id="saved-devices-list" class="space-y-2">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 3: MAPPINGS (CUSTOM CONTROLS, COMMANDS & KEYBOARD SHORTCUTS)
+           ===================================================================== -->
+      <section id="tab-mappings" class="tab-panel hidden w-full h-full p-3 sm:p-4 overflow-y-auto tactical-scroll">
+        <div class="max-w-7xl mx-auto space-y-3.5">
+
+          <!-- Profile Management Bar -->
+          <div class="hud-card rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span class="text-xs font-mono uppercase tracking-wider text-cyan-400 font-bold">Control Profile:</span>
+              <select id="mapping-profile-select" class="bg-obsidian-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white font-semibold outline-none focus:border-cyan-400"></select>
+              <button id="btn-new-profile" class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 text-xs font-semibold">
+                + New Profile
+              </button>
+              <button id="btn-duplicate-profile" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold">
+                Duplicate
+              </button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-restore-default-mappings" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-semibold">
+                Restore Defaults
+              </button>
+              <button id="btn-delete-profile" class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-semibold">
+                Delete Profile
+              </button>
+            </div>
+          </div>
+
+          <!-- Protocol Compatibility Warning Banner for Mappings -->
+          <div id="mapping-validation-banner" class="hidden rounded-xl p-3 bg-amber-500/15 border border-amber-400/50 text-amber-200 text-xs flex items-center gap-2.5">
+            <svg class="w-5 h-5 text-amber-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+            <span id="mapping-validation-text"></span>
+          </div>
+
+          <div class="grid grid-cols-12 gap-3.5">
+            <!-- Directional Controls & Keyboard Shortcuts -->
+            <div class="col-span-12 lg:col-span-5 hud-card rounded-2xl p-4 space-y-3">
+              <div class="border-b border-slate-800 pb-2">
+                <h3 class="font-display text-base font-bold uppercase tracking-wider text-white">Directional Pad & Keybinds</h3>
+                <p class="text-[11px] text-slate-400">Configure press/release payloads, hold-repeat & keyboard keys</p>
+              </div>
+
+              <div id="directional-mappings-editor" class="space-y-2.5">
+                <!-- Populated dynamically for Up, Down, Left, Right -->
+              </div>
+
+              <!-- Joystick Axis & Keyboard Driving Mode -->
+              <div class="pt-2 border-t border-slate-800 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-200">Joystick Packet Format</span>
+                  <span class="font-mono text-cyan-300 text-[11px]">J,{x},{y} (-100..100)</span>
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">WASD Keys Control</span>
+                  <select id="wasd-target-select" class="bg-obsidian-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 outline-none">
+                    <option value="dpad">Directional Buttons (F/B/L/R)</option>
+                    <option value="joystick">4-Axis Joystick (J,x,y)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Custom Buttons Builder & List -->
+            <div class="col-span-12 lg:col-span-7 hud-card rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div>
+                  <h3 class="font-display text-base font-bold uppercase tracking-wider text-white">Custom Action Buttons</h3>
+                  <p class="text-[11px] text-slate-400">Configure Press, Hold, Release, or Toggle commands & hotkeys</p>
+                </div>
+                <button id="btn-add-custom-button" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-obsidian-950 font-bold text-xs">
+                  + Add Button
+                </button>
+              </div>
+
+              <div id="custom-buttons-editor-list" class="space-y-2.5 max-h-[380px] overflow-y-auto tactical-scroll pr-1">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           TAB 4: SETTINGS (PROTOCOL, WATCHDOG & LOCAL PERSISTENCE)
+           ===================================================================== -->
+      <section id="tab-settings" class="tab-panel hidden w-full h-full p-3 sm:p-4 overflow-y-auto tactical-scroll">
+        <div class="max-w-6xl mx-auto grid grid-cols-12 gap-3.5">
+
+          <!-- BLE Protocol & UUID Configuration -->
+          <div class="col-span-12 lg:col-span-6 hud-card rounded-2xl p-4 space-y-3">
+            <div class="border-b border-slate-800 pb-2">
+              <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">BLE Protocol & GATT UUIDs</h2>
+              <p class="text-[11px] text-slate-400">Default values match your ESP32-S3 RC Boat UART service</p>
+            </div>
+
+            <div class="space-y-2.5 text-xs">
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">Primary Service UUID</label>
+                <input type="text" id="set-service-uuid" class="w-full bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-lg px-3 py-1.5 font-mono text-xs text-slate-100 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">RX Characteristic UUID (App &rarr; ESP32 Write)</label>
+                <input type="text" id="set-rx-uuid" class="w-full bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-lg px-3 py-1.5 font-mono text-xs text-slate-100 outline-none" />
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-mono text-slate-400 mb-1">TX Characteristic UUID (ESP32 &rarr; App Notify)</label>
+                <input type="text" id="set-tx-uuid" class="w-full bg-obsidian-950 border border-slate-700 focus:border-cyan-400 rounded-lg px-3 py-1.5 font-mono text-xs text-slate-100 outline-none" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">BLE Write Mode</label>
+                  <select id="set-write-mode" class="w-full bg-obsidian-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none">
+                    <option value="withoutResponse">Write Without Response (Fastest)</option>
+                    <option value="withResponse">Write With Response (ACK)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-mono text-slate-400 mb-1">Payload Encoding</label>
+                  <select id="set-payload-encoding" class="w-full bg-obsidian-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none">
+                    <option value="ascii">UTF-8 ASCII (ESP32 Default)</option>
+                    <option value="hex">Hexadecimal Bytes</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between bg-obsidian-950 p-2.5 rounded-xl border border-slate-800">
+                <div>
+                  <div class="font-semibold text-slate-200">Strict ESP32 Firmware Protocol Check</div>
+                  <div class="text-[10px] text-slate-400">Warn if commands fall outside F/B/L/R/S, 1/2/3, J,x,y, or M,l,r</div>
+                </div>
+                <input type="checkbox" id="set-strict-esp32" class="w-4 h-4 accent-cyan-400 rounded" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Safety Watchdog & Local Storage Persistence -->
+          <div class="col-span-12 lg:col-span-6 space-y-3.5">
+
+            <!-- Safety & Watchdog Card -->
+            <div class="hud-card rounded-2xl p-4 space-y-3">
+              <div class="border-b border-slate-800 pb-2">
+                <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">Safety & Firmware Watchdog Sync</h2>
+                <p class="text-[11px] text-slate-400">ESP32 firmware stops motors after 400ms without movement packets</p>
+              </div>
+
+              <div class="space-y-2.5 text-xs">
+                <div>
+                  <div class="flex justify-between font-mono text-[11px] mb-1">
+                    <span class="text-slate-300">Command Refresh Interval (Heartbeat)</span>
+                    <span id="set-refresh-val" class="text-cyan-300 font-bold">150 ms</span>
+                  </div>
+                  <input type="range" id="set-refresh-interval" min="50" max="350" step="10" class="w-full accent-cyan-400" />
+                  <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+                    <span>50ms (Ultra-Fast)</span>
+                    <span>150ms (Recommended &lt; 400ms)</span>
+                    <span>350ms</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between font-mono text-[11px] mb-1">
+                    <span class="text-slate-300">Joystick Center Deadzone</span>
+                    <span id="set-deadzone-val" class="text-cyan-300 font-bold">10%</span>
+                  </div>
+                  <input type="range" id="set-deadzone" min="0" max="30" step="1" class="w-full accent-cyan-400" />
+                </div>
+
+                <div class="flex items-center justify-between bg-obsidian-950 p-2 rounded-xl border border-slate-800">
+                  <span class="text-slate-200">Auto-Send Stop (<code class="text-cyan-300">S</code>) on Input Release</span>
+                  <input type="checkbox" id="set-auto-stop" class="w-4 h-4 accent-cyan-400 rounded" />
+                </div>
+
+                <div class="flex items-center justify-between bg-obsidian-950 p-2 rounded-xl border border-slate-800">
+                  <span class="text-slate-200">Require Neutral Return After Reconnect</span>
+                  <input type="checkbox" id="set-neutral-guard" class="w-4 h-4 accent-cyan-400 rounded" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Local Data Persistence Card -->
+            <div class="hud-card rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                <div>
+                  <h2 class="font-display text-base font-bold uppercase tracking-wider text-white">Local Browser Storage</h2>
+                  <p class="text-[11px] text-slate-400">Device-local persistence via <code class="text-cyan-300">localStorage</code> (no cloud sync)</p>
+                </div>
+                <span id="storage-size-badge" class="text-[11px] font-mono text-emerald-400">0 KB Used</span>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                <button id="btn-save-all-settings" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-obsidian-950 font-bold text-xs">
+                  Save Settings
+                </button>
+                <button id="btn-export-config" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">
+                  Export JSON
+                </button>
+                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs cursor-pointer">
+                  Import JSON
+                  <input type="file" id="input-import-config" accept=".json" class="hidden" />
+                </label>
+                <button id="btn-reset-all-config" class="px-3.5 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/40 text-red-300 font-semibold text-xs ml-auto">
+                  Reset All Local Data
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =========================================================================
+       MODULAR APPLICATION ARCHITECTURE (ES6 CLASSES)
+       ========================================================================= -->
+  <script>
+    /**
+     * 1. LOCAL CONFIGURATION MANAGER
+     * Handles localStorage persistence, schema versioning, corruption recovery,
+     * export/import, and factory reset.
+     */
+    class LocalConfigManager {
+      constructor() {
+        this.STORAGE_KEY = 'boatlink_config_v1';
+        this.SCHEMA_VERSION = 1;
+        this.state = this.load();
+      }
+
+      getDefaultState() {
+        return {
+          version: this.SCHEMA_VERSION,
+          protocol: {
+            serviceUuid: '6e400001-b5a9-f393-e0a9-e50e24dcca9e',
+            rxCharacteristicUuid: '6e400002-b5a9-f393-e0a9-e50e24dcca9e',
+            txCharacteristicUuid: '6e400003-b5a9-f393-e0a9-e50e24dcca9e',
+            writeMode: 'withoutResponse',
+            payloadEncoding: 'ascii',
+            strictEsp32Validation: true
+          },
+          safety: {
+            refreshIntervalMs: 150, // < 400ms ESP32 watchdog timeout
+            joystickDeadzonePct: 10,
+            autoStopOnRelease: true,
+            requireNeutralAfterReconnect: true,
+            estopBurstCount: 3
+          },
+          filters: {
+            acceptAllDevices: false,
+            serviceUuid: '6e400001-b5a9-f393-e0a9-e50e24dcca9e',
+            exactName: '',
+            namePrefix: '',
+            manufacturerId: '',
+            manufacturerDataPrefix: '',
+            serviceDataUuid: '',
+            serviceDataPrefix: ''
+          },
+          activeProfileId: 'profile_esp32_boat',
+          profiles: {
+            profile_esp32_boat: {
+              id: 'profile_esp32_boat',
+              name: 'ESP32 RC Boat (Default)',
+              wasdTarget: 'dpad',
+              directional: {
+                up:    { label: 'FWD (F)',   pressCmd: 'F', releaseCmd: 'S', repeat: true,  key: 'KeyW', altKey: 'ArrowUp' },
+                down:  { label: 'REV (B)',   pressCmd: 'B', releaseCmd: 'S', repeat: true,  key: 'KeyS', altKey: 'ArrowDown' },
+                left:  { label: 'LEFT (L)',  pressCmd: 'L', releaseCmd: 'S', repeat: true,  key: 'KeyA', altKey: 'ArrowLeft' },
+                right: { label: 'RIGHT (R)', pressCmd: 'R', releaseCmd: 'S', repeat: true,  key: 'KeyD', altKey: 'ArrowRight' }
+              },
+              customButtons: [
+                { id: 'btn_spd_1', label: 'SPD 1', behavior: 'press', pressCmd: '1', releaseCmd: '', format: 'ascii', key: 'Digit1' },
+                { id: 'btn_spd_2', label: 'SPD 2', behavior: 'press', pressCmd: '2', releaseCmd: '', format: 'ascii', key: 'Digit2' },
+                { id: 'btn_spd_3', label: 'SPD 3', behavior: 'press', pressCmd: '3', releaseCmd: '', format: 'ascii', key: 'Digit3' },
+                { id: 'btn_halt',  label: 'HALT',  behavior: 'press', pressCmd: 'S', releaseCmd: '', format: 'ascii', key: 'KeyX' }
+              ]
+            }
+          },
+          savedDevices: []
+        };
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          if (!raw) return this.getDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || parsed.version !== this.SCHEMA_VERSION) {
+            console.warn('BoatLink: Outdated or invalid config schema, restoring defaults.');
+            return this.getDefaultState();
+          }
+          // Merge safely with defaults to guard against missing keys
+          const def = this.getDefaultState();
+          return {
+            ...def,
+            ...parsed,
+            protocol: { ...def.protocol, ...(parsed.protocol || {}) },
+            safety: { ...def.safety, ...(parsed.safety || {}) },
+            filters: { ...def.filters, ...(parsed.filters || {}) },
+            profiles: parsed.profiles && Object.keys(parsed.profiles).length > 0 ? parsed.profiles : def.profiles,
+            savedDevices: Array.isArray(parsed.savedDevices) ? parsed.savedDevices : []
+          };
+        } catch (err) {
+          console.error('BoatLink: Corrupted localStorage recovered:', err);
+          return this.getDefaultState();
+        }
+      }
+
+      save() {
+        try {
+          localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
+        } catch (err) {
+          console.error('BoatLink: Failed saving to localStorage:', err);
+        }
+      }
+
+      resetAll() {
+        localStorage.removeItem(this.STORAGE_KEY);
+        this.state = this.getDefaultState();
+        this.save();
+        return this.state;
+      }
+
+      getActiveProfile() {
+        return this.state.profiles[this.state.activeProfileId] || Object.values(this.state.profiles)[0];
+      }
+
+      getStorageSizeKB() {
+        const raw = localStorage.getItem(this.STORAGE_KEY) || '';
+        return (new Blob([raw]).size / 1024).toFixed(2);
+      }
     }
-  }
-};
 
-const Safety = {
-  latched: false,
-  async send(ch) {
-    const enc = Encoder.encode(ch);
-    if (!enc.ok) { Log.add(ch, "blocked: " + enc.reason, true); return false; }
-    if (!Transport.connected) { Log.add(ch, "not sent: no link", true); return false; }
-    try { await Transport.write(enc.bytes); Log.add(ch, "sent"); return true; }
-    catch (e) { Log.add(ch, "failed: " + e.message, true); return false; }
-  },
-  active: new Map(),
-  timer: null,
-  effective() {
-    let last = null;
-    for (const v of this.active.values()) last = v;
-    return last;
-  },
-  set(source, cmd) {
-    if (this.latched) return;
-    const before = this.effective();
-    this.active.delete(source);
-    if (cmd) this.active.set(source, cmd);
-    const now = this.effective();
-    if (now === before) return;
-    UI.held(now || "S");
-    this.send(now || PROTOCOL.stop);
-    this.syncTimer();
-  },
-  syncTimer() {
-    if (this.effective() && !this.timer) {
-      this.timer = setInterval(() => { const c = this.effective(); if (c) this.send(c); }, Config.refreshMs);
-    } else if (!this.effective() && this.timer) {
-      clearInterval(this.timer); this.timer = null;
+    /**
+     * 2. COMMAND ENCODER & FIRMWARE PROTOCOL VALIDATOR
+     * Encodes ASCII / Hex payloads and validates against the ESP32-S3 firmware rules.
+     */
+    class CommandEncoder {
+      constructor(configManager) {
+        this.config = configManager;
+        this.textEncoder = new TextEncoder();
+      }
+
+      validateCommand(rawCmd) {
+        const cmd = String(rawCmd || '').trim().toUpperCase();
+        if (!cmd) {
+          return { valid: false, warning: 'Empty command payload.' };
+        }
+
+        if (!this.config.state.protocol.strictEsp32Validation) {
+          return { valid: true, warning: null };
+        }
+
+        // 1. Single-character ESP32 opcodes: F, B, L, R, S, 1, 2, 3
+        if (cmd.length === 1 && ['F', 'B', 'L', 'R', 'S', '1', '2', '3'].includes(cmd)) {
+          return { valid: true, warning: null };
+        }
+
+        // 2. Joystick packet: J,x,y where x, y in [-100, 100]
+        if (cmd.startsWith('J,')) {
+          const parts = cmd.split(',');
+          if (parts.length !== 3) {
+            return { valid: false, warning: `Invalid joystick syntax "${cmd}". Expected J,x,y` };
+          }
+          const x = Number(parts[1]);
+          const y = Number(parts[2]);
+          if (!Number.isInteger(x) || !Number.isInteger(y) || x < -100 || x > 100 || y < -100 || y > 100) {
+            return { valid: false, warning: `Joystick values out of range (-100..100): "${cmd}"` };
+          }
+          return { valid: true, warning: null };
+        }
+
+        // 3. Direct motor packet: M,l,r where l, r in [-100, 100]
+        if (cmd.startsWith('M,')) {
+          const parts = cmd.split(',');
+          if (parts.length !== 3) {
+            return { valid: false, warning: `Invalid motor syntax "${cmd}". Expected M,l,r` };
+          }
+          const l = Number(parts[1]);
+          const r = Number(parts[2]);
+          if (!Number.isInteger(l) || !Number.isInteger(r) || l < -100 || l > 100 || r < -100 || r > 100) {
+            return { valid: false, warning: `Motor values out of range (-100..100): "${cmd}"` };
+          }
+          return { valid: true, warning: null };
+        }
+
+        return {
+          valid: false,
+          warning: `Command "${cmd}" is not recognized by BoatLink-S3 firmware (Expected F, B, L, R, S, 1-3, J,x,y, or M,l,r).`
+        };
+      }
+
+      encode(rawCmd, overrideFormat = null) {
+        const format = overrideFormat || this.config.state.protocol.payloadEncoding;
+        const clean = String(rawCmd || '').trim();
+        if (format === 'hex') {
+          const hexPairs = clean.replace(/[^0-9A-Fa-f]/g, '').match(/.{1,2}/g) || [];
+          const bytes = new Uint8Array(hexPairs.map(b => parseInt(b, 16)));
+          return bytes;
+        }
+        return this.textEncoder.encode(clean);
+      }
     }
-  },
-  releaseAll() {
-    const had = this.effective();
-    this.active.clear();
-    this.syncTimer();
-    UI.held("S");
-    UI.resetInputs();
-    if (had) this.send(PROTOCOL.stop);
-  },
-  estop() {
-    this.releaseAll();
-    this.latched = true;
-    this.send(PROTOCOL.stop);
-    UI.latch(true);
-  },
-  rearm() { this.latched = false; UI.latch(false); }
-};
 
-const UI = {
-  $: (id) => document.getElementById(id),
-  held(c) { this.$("held").textContent = c; },
-  latch(on) {
-    const b = this.$("estop");
-    b.dataset.latched = on ? "1" : "0";
-    b.textContent = on ? "STOPPED. TAP TO RE-ARM" : "EMERGENCY STOP";
-    this.$("stick").dataset.locked = on ? "1" : "0";
-  },
-  resetInputs() {
-    const k = this.$("knob"); k.style.transform = "";
-    delete this.$("stick").dataset.cmd;
-    document.querySelectorAll(".pad button.down").forEach(b => b.classList.remove("down"));
-  },
-  link() {
-    const up = Transport.connected;
-    const b = this.$("link");
-    b.dataset.state = up ? "up" : "down";
-    this.$("linkText").textContent = up ? "Linked" : "No link";
-    b.querySelector(".glyph").innerHTML = up ? "&#x25CF;" : "&#x25CC;";
-  },
-  tab(name) {
-    Safety.releaseAll();
-    document.querySelectorAll("[role=tab]").forEach(t => {
-      const on = t.dataset.tab === name;
-      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    /**
+     * 3. GATT DISCOVERY & COMPATIBILITY VALIDATOR
+     * Inspects discovered BLE services & characteristics against active protocol settings.
+     */
+    class GattValidator {
+      constructor(configManager) {
+        this.config = configManager;
+      }
+
+      validate(discoveredServices) {
+        const targetSvc = this.config.state.protocol.serviceUuid.toLowerCase().trim();
+        const targetRx = this.config.state.protocol.rxCharacteristicUuid.toLowerCase().trim();
+        const targetTx = this.config.state.protocol.txCharacteristicUuid.toLowerCase().trim();
+
+        const matchedService = discoveredServices.find(s => s.uuid.toLowerCase() === targetSvc);
+        if (!matchedService) {
+          return {
+            status: 'INCOMPATIBLE',
+            serviceFound: false,
+            rxFound: false,
+            txFound: false,
+            rxCanWrite: false,
+            rxCanWriteNR: false,
+            txCanNotify: false,
+            summary: `Required Service UUID (${targetSvc}) not found on peripheral.`,
+            services: discoveredServices
+          };
+        }
+
+        const rxChar = matchedService.characteristics.find(c => c.uuid.toLowerCase() === targetRx);
+        const txChar = matchedService.characteristics.find(c => c.uuid.toLowerCase() === targetTx);
+
+        const rxCanWrite = Boolean(rxChar && rxChar.properties.write);
+        const rxCanWriteNR = Boolean(rxChar && rxChar.properties.writeWithoutResponse);
+        const txCanNotify = Boolean(txChar && txChar.properties.notify);
+
+        if (!rxChar || (!rxCanWrite && !rxCanWriteNR)) {
+          return {
+            status: 'INCOMPATIBLE',
+            serviceFound: true,
+            rxFound: Boolean(rxChar),
+            txFound: Boolean(txChar),
+            rxCanWrite,
+            rxCanWriteNR,
+            txCanNotify,
+            summary: `RX Characteristic (${targetRx}) missing or lacks WRITE / WRITE_NR property.`,
+            services: discoveredServices
+          };
+        }
+
+        if (!txChar || !txCanNotify) {
+          return {
+            status: 'PARTIAL',
+            serviceFound: true,
+            rxFound: true,
+            txFound: Boolean(txChar),
+            rxCanWrite,
+            rxCanWriteNR,
+            txCanNotify: false,
+            summary: `Control RX verified, but TX Notify (${targetTx}) unavailable. Telemetry ACKs disabled.`,
+            services: discoveredServices
+          };
+        }
+
+        return {
+          status: 'COMPATIBLE',
+          serviceFound: true,
+          rxFound: true,
+          txFound: true,
+          rxCanWrite,
+          rxCanWriteNR,
+          txCanNotify: true,
+          summary: 'Full bidirectional BLE protocol verified (Service + RX Write + TX Notify).',
+          services: discoveredServices
+        };
+      }
+    }
+
+    /**
+     * 4. BLE MANAGER (HARDWARE WEB BLUETOOTH + VIRTUAL ESP32-S3 SIMULATOR)
+     * Decouples low-level BLE transport from UI & control mapping.
+     */
+    class BLEManager {
+      constructor(configManager, gattValidator, encoder, callbacks) {
+        this.config = configManager;
+        this.validator = gattValidator;
+        this.encoder = encoder;
+        this.callbacks = callbacks;
+
+        this.device = null;
+        this.server = null;
+        this.rxCharacteristic = null;
+        this.txCharacteristic = null;
+        this.isConnected = false;
+        this.isSimulated = false;
+        this.validationReport = null;
+        this.writeQueue = Promise.resolve();
+
+        // Virtual ESP32 simulator watchdog timer
+        this.simWatchdogTimer = null;
+        this.simSpeedLevel = 2;
+      }
+
+      isWebBluetoothSupported() {
+        return typeof navigator !== 'undefined' && Boolean(navigator.bluetooth);
+      }
+
+      buildRequestOptions() {
+        const filtersCfg = this.config.state.filters;
+        const protoCfg = this.config.state.protocol;
+        const optionalServices = [protoCfg.serviceUuid.toLowerCase().trim()];
+
+        if (filtersCfg.serviceUuid && filtersCfg.serviceUuid.trim()) {
+          const fSvc = filtersCfg.serviceUuid.toLowerCase().trim();
+          if (!optionalServices.includes(fSvc)) optionalServices.push(fSvc);
+        }
+
+        if (filtersCfg.acceptAllDevices) {
+          return {
+            acceptAllDevices: true,
+            optionalServices
+          };
+        }
+
+        const filterObj = {};
+        if (filtersCfg.serviceUuid && filtersCfg.serviceUuid.trim()) {
+          filterObj.services = [filtersCfg.serviceUuid.toLowerCase().trim()];
+        }
+        if (filtersCfg.exactName && filtersCfg.exactName.trim()) {
+          filterObj.name = filtersCfg.exactName.trim();
+        } else if (filtersCfg.namePrefix && filtersCfg.namePrefix.trim()) {
+          filterObj.namePrefix = filtersCfg.namePrefix.trim();
+        }
+
+        if (filtersCfg.manufacturerId && filtersCfg.manufacturerId.trim()) {
+          const companyId = parseInt(filtersCfg.manufacturerId.trim(), 16);
+          if (!Number.isNaN(companyId)) {
+            const mfgFilter = { companyIdentifier: companyId };
+            if (filtersCfg.manufacturerDataPrefix && filtersCfg.manufacturerDataPrefix.trim()) {
+              const hexBytes = filtersCfg.manufacturerDataPrefix.trim().split(/\s+/).map(h => parseInt(h, 16)).filter(n => !Number.isNaN(n));
+              if (hexBytes.length > 0) {
+                mfgFilter.dataPrefix = new Uint8Array(hexBytes);
+              }
+            }
+            filterObj.manufacturerData = [mfgFilter];
+          }
+        }
+
+        if (filtersCfg.serviceDataUuid && filtersCfg.serviceDataUuid.trim()) {
+          const svcDataFilter = { service: filtersCfg.serviceDataUuid.toLowerCase().trim() };
+          if (filtersCfg.serviceDataPrefix && filtersCfg.serviceDataPrefix.trim()) {
+            const hexBytes = filtersCfg.serviceDataPrefix.trim().split(/\s+/).map(h => parseInt(h, 16)).filter(n => !Number.isNaN(n));
+            if (hexBytes.length > 0) {
+              svcDataFilter.dataPrefix = new Uint8Array(hexBytes);
+            }
+          }
+          filterObj.serviceData = [svcDataFilter];
+        }
+
+        if (Object.keys(filterObj).length === 0) {
+          return { acceptAllDevices: true, optionalServices };
+        }
+
+        return {
+          filters: [filterObj],
+          optionalServices
+        };
+      }
+
+      async scanAndConnect() {
+        if (!this.isWebBluetoothSupported()) {
+          throw new Error('Web Bluetooth API is unavailable in this browser/context. Use Chrome/Edge over HTTPS or launch Virtual ESP32 Sim.');
+        }
+
+        if (this.isConnected) {
+          await this.disconnect();
+        }
+
+        const options = this.buildRequestOptions();
+        const device = await navigator.bluetooth.requestDevice(options);
+
+        this.device = device;
+        this.isSimulated = false;
+
+        device.addEventListener('gattserverdisconnected', () => {
+          this.handleUnexpectedDisconnect();
+        });
+
+        this.callbacks.onStatusChange('CONNECTING', device.name || 'Unnamed BLE Device', null);
+
+        this.server = await device.gatt.connect();
+        const primaryServices = await this.server.getPrimaryServices();
+
+        const discovered = [];
+        for (const svc of primaryServices) {
+          const chars = await svc.getCharacteristics();
+          discovered.push({
+            uuid: svc.uuid,
+            characteristics: chars.map(c => ({
+              uuid: c.uuid,
+              raw: c,
+              properties: {
+                read: c.properties.read,
+                write: c.properties.write,
+                writeWithoutResponse: c.properties.writeWithoutResponse,
+                notify: c.properties.notify,
+                indicate: c.properties.indicate
+              }
+            }))
+          });
+        }
+
+        const report = this.validator.validate(discovered);
+        this.validationReport = report;
+
+        const targetSvcUuid = this.config.state.protocol.serviceUuid.toLowerCase().trim();
+        const targetRxUuid = this.config.state.protocol.rxCharacteristicUuid.toLowerCase().trim();
+        const targetTxUuid = this.config.state.protocol.txCharacteristicUuid.toLowerCase().trim();
+
+        const matchedSvc = discovered.find(s => s.uuid.toLowerCase() === targetSvcUuid);
+        if (matchedSvc) {
+          const rxObj = matchedSvc.characteristics.find(c => c.uuid.toLowerCase() === targetRxUuid);
+          const txObj = matchedSvc.characteristics.find(c => c.uuid.toLowerCase() === targetTxUuid);
+          this.rxCharacteristic = rxObj ? rxObj.raw : null;
+          this.txCharacteristic = txObj ? txObj.raw : null;
+
+          if (this.txCharacteristic && txObj.properties.notify) {
+            await this.txCharacteristic.startNotifications();
+            this.txCharacteristic.addEventListener('characteristicvaluechanged', (ev) => {
+              const decoder = new TextDecoder();
+              const msg = decoder.decode(ev.target.value).trim();
+              this.callbacks.onTelemetryRx(msg);
+            });
+          }
+        }
+
+        this.isConnected = true;
+        this.callbacks.onConnected({
+          id: device.id,
+          advertisedName: device.name || 'Unnamed Peripheral',
+          isSimulated: false,
+          validation: report
+        });
+      }
+
+      async connectVirtualSimulator() {
+        if (this.isConnected) {
+          await this.disconnect();
+        }
+
+        this.isSimulated = true;
+        this.isConnected = true;
+        this.simSpeedLevel = 2;
+        this.device = { id: 'sim-esp32-boatlink-s3', name: 'BoatLink-S3 (Virtual Sim)' };
+
+        const discovered = [
+          {
+            uuid: this.config.state.protocol.serviceUuid,
+            characteristics: [
+              {
+                uuid: this.config.state.protocol.rxCharacteristicUuid,
+                properties: { read: false, write: true, writeWithoutResponse: true, notify: false, indicate: false }
+              },
+              {
+                uuid: this.config.state.protocol.txCharacteristicUuid,
+                properties: { read: false, write: false, writeWithoutResponse: false, notify: true, indicate: false }
+              }
+            ]
+          }
+        ];
+
+        const report = this.validator.validate(discovered);
+        this.validationReport = report;
+
+        this.callbacks.onConnected({
+          id: this.device.id,
+          advertisedName: this.device.name,
+          isSimulated: true,
+          validation: report
+        });
+      }
+
+      async sendCommand(rawCmd, overrideFormat = null) {
+        if (!this.isConnected) return false;
+
+        const cleanCmd = String(rawCmd || '').trim();
+        if (!cleanCmd) return false;
+
+        // Virtual ESP32-S3 Firmware Emulation (exact mirror of .ino logic)
+        if (this.isSimulated) {
+          this.callbacks.onCommandTx(cleanCmd);
+          this.processVirtualFirmware(cleanCmd);
+          return true;
+        }
+
+        if (!this.rxCharacteristic) return false;
+
+        const payload = this.encoder.encode(cleanCmd, overrideFormat);
+        const preferredMode = this.config.state.protocol.writeMode;
+
+        this.writeQueue = this.writeQueue.then(async () => {
+          try {
+            if (preferredMode === 'withoutResponse' && this.rxCharacteristic.properties.writeWithoutResponse) {
+              await this.rxCharacteristic.writeValueWithoutResponse(payload);
+            } else if (this.rxCharacteristic.properties.write) {
+              await this.rxCharacteristic.writeValueWithResponse(payload);
+            } else if (this.rxCharacteristic.properties.writeWithoutResponse) {
+              await this.rxCharacteristic.writeValueWithoutResponse(payload);
+            }
+            this.callbacks.onCommandTx(cleanCmd);
+          } catch (err) {
+            console.error('BLE Write Error:', err);
+          }
+        });
+
+        await this.writeQueue;
+        return true;
+      }
+
+      processVirtualFirmware(command) {
+        const upper = command.toUpperCase();
+        clearTimeout(this.simWatchdogTimer);
+
+        const ack = (msg) => {
+          setTimeout(() => {
+            if (this.isConnected && this.isSimulated) {
+              this.callbacks.onTelemetryRx(`ACK:${msg}`);
+            }
+          }, 18);
+        };
+
+        // Arm 400ms simulated watchdog
+        const armWatchdog = () => {
+          this.simWatchdogTimer = setTimeout(() => {
+            if (this.isConnected && this.isSimulated) {
+              this.callbacks.onSimulatedThrust(0, 0);
+              this.callbacks.onTelemetryRx('WATCHDOG:TIMEOUT->STOP');
+            }
+          }, 400);
+        };
+
+        const speedPctMap = { 1: 67, 2: 84, 3: 100 };
+        const curPct = speedPctMap[this.simSpeedLevel] || 84;
+
+        if (upper.startsWith('J,')) {
+          const parts = upper.split(',');
+          const x = parseInt(parts[1], 10);
+          const y = parseInt(parts[2], 10);
+          if (parts.length === 3 && !isNaN(x) && !isNaN(y) && x >= -100 && x <= 100 && y >= -100 && y <= 100) {
+            let left = y + x;
+            let right = y - x;
+            const maxVal = Math.max(Math.abs(left), Math.abs(right));
+            if (maxVal > 100) {
+              left = Math.round((left * 100) / maxVal);
+              right = Math.round((right * 100) / maxVal);
+            }
+            this.callbacks.onSimulatedThrust(left, right);
+            if (left !== 0 || right !== 0) armWatchdog();
+            ack(upper);
+            return;
+          }
+        } else if (upper.startsWith('M,')) {
+          const parts = upper.split(',');
+          const l = parseInt(parts[1], 10);
+          const r = parseInt(parts[2], 10);
+          if (parts.length === 3 && !isNaN(l) && !isNaN(r) && l >= -100 && l <= 100 && r >= -100 && r <= 100) {
+            this.callbacks.onSimulatedThrust(l, r);
+            if (l !== 0 || r !== 0) armWatchdog();
+            ack(upper);
+            return;
+          }
+        } else if (upper.length === 1) {
+          if (['1', '2', '3'].includes(upper)) {
+            this.simSpeedLevel = Number(upper);
+            ack(upper);
+            return;
+          }
+          if (upper === 'F') {
+            this.callbacks.onSimulatedThrust(curPct, curPct);
+            armWatchdog();
+            ack('F');
+            return;
+          }
+          if (upper === 'B') {
+            this.callbacks.onSimulatedThrust(-curPct, -curPct);
+            armWatchdog();
+            ack('B');
+            return;
+          }
+          if (upper === 'L') {
+            this.callbacks.onSimulatedThrust(-curPct, curPct);
+            armWatchdog();
+            ack('L');
+            return;
+          }
+          if (upper === 'R') {
+            this.callbacks.onSimulatedThrust(curPct, -curPct);
+            armWatchdog();
+            ack('R');
+            return;
+          }
+          if (upper === 'S') {
+            this.callbacks.onSimulatedThrust(0, 0);
+            ack('S');
+            return;
+          }
+        }
+
+        ack('ERROR');
+      }
+
+      async disconnect() {
+        clearTimeout(this.simWatchdogTimer);
+        if (this.isConnected) {
+          try {
+            await this.sendCommand('S');
+          } catch (_) {}
+        }
+        if (this.device && this.device.gatt && this.device.gatt.connected) {
+          this.device.gatt.disconnect();
+        }
+        this.cleanupLink('Disconnected by user');
+      }
+
+      handleUnexpectedDisconnect() {
+        clearTimeout(this.simWatchdogTimer);
+        this.cleanupLink('BLE Connection Lost');
+      }
+
+      cleanupLink(reason) {
+        this.isConnected = false;
+        this.isSimulated = false;
+        this.rxCharacteristic = null;
+        this.txCharacteristic = null;
+        this.validationReport = null;
+        this.callbacks.onDisconnected(reason);
+      }
+    }
+
+    /**
+     * 5. SAFETY & WATCHDOG CONTROLLER
+     * Enforces heartbeat refresh (<400ms ESP32 watchdog), release-to-stop,
+     * post-reconnect neutral return lock, and Emergency Stop lock.
+     */
+    class SafetyController {
+      constructor(configManager, bleManager, encoder, uiCallbacks) {
+        this.config = configManager;
+        this.ble = bleManager;
+        this.encoder = encoder;
+        this.ui = uiCallbacks;
+
+        this.estopLatched = false;
+        this.awaitingNeutralReturn = false;
+        this.activeHeartbeatTimer = null;
+        this.activeMotionSource = null; // 'joystick' | 'dpad' | 'custom' | null
+        this.currentPayload = null;
+        this.currentFormat = null;
+      }
+
+      onLinkEstablished() {
+        this.clearMotionState(false);
+        if (this.config.state.safety.requireNeutralAfterReconnect) {
+          this.awaitingNeutralReturn = true;
+        }
+        this.ui.onSafetyStateChanged(this.getSafetyStatus());
+      }
+
+      onLinkLost() {
+        this.clearMotionState(false);
+        this.awaitingNeutralReturn = false;
+        this.ui.onSafetyStateChanged(this.getSafetyStatus());
+      }
+
+      notifyNeutralConfirmed() {
+        if (this.awaitingNeutralReturn) {
+          this.awaitingNeutralReturn = false;
+          this.ui.onSafetyStateChanged(this.getSafetyStatus());
+        }
+      }
+
+      getSafetyStatus() {
+        if (this.estopLatched) {
+          return {
+            level: 'ESTOP',
+            headline: 'EMERGENCY STOP LATCHED',
+            subtext: 'All motor outputs locked at S. Press DISARM to resume.'
+          };
+        }
+        if (!this.ble.isConnected) {
+          return {
+            level: 'OFFLINE',
+            headline: 'Disconnected — Standby',
+            subtext: `Watchdog heartbeat: ${this.config.state.safety.refreshIntervalMs}ms (ESP32 limit: 400ms)`
+          };
+        }
+        if (this.awaitingNeutralReturn) {
+          return {
+            level: 'GUARD',
+            headline: 'Neutral Input Required',
+            subtext: 'Release all controls to zero before driving'
+          };
+        }
+        if (this.activeMotionSource) {
+          return {
+            level: 'ACTIVE',
+            headline: `LIVE THRUST (${this.activeMotionSource.toUpperCase()})`,
+            subtext: `Heartbeat transmitting every ${this.config.state.safety.refreshIntervalMs}ms`
+          };
+        }
+        return {
+          level: 'ARMED',
+          headline: 'System Armed — Neutral',
+          subtext: `Watchdog heartbeat ready (${this.config.state.safety.refreshIntervalMs}ms)`
+        };
+      }
+
+      canTransmitMotion() {
+        if (!this.ble.isConnected) return false;
+        if (this.estopLatched) return false;
+        if (this.awaitingNeutralReturn) return false;
+        return true;
+      }
+
+      startContinuousCommand(source, commandStr, repeat = true, format = null) {
+        if (!this.canTransmitMotion()) return;
+
+        const check = this.encoder.validateCommand(commandStr);
+        if (!check.valid && check.warning) {
+          this.ui.onProtocolWarning(check.warning);
+        }
+
+        this.activeMotionSource = source;
+        this.currentPayload = commandStr;
+        this.currentFormat = format;
+
+        // Send immediately
+        this.ble.sendCommand(commandStr, format);
+        this.ui.onSafetyStateChanged(this.getSafetyStatus());
+
+        clearInterval(this.activeHeartbeatTimer);
+        if (repeat) {
+          const interval = Math.max(50, Number(this.config.state.safety.refreshIntervalMs) || 150);
+          this.activeHeartbeatTimer = setInterval(() => {
+            if (!this.canTransmitMotion() || !this.currentPayload) {
+              this.clearMotionState(true);
+              return;
+            }
+            this.ble.sendCommand(this.currentPayload, this.currentFormat);
+          }, interval);
+        }
+      }
+
+      updateContinuousPayload(commandStr) {
+        this.currentPayload = commandStr;
+      }
+
+      clearMotionState(sendStopPacket = true, customReleaseCmd = null) {
+        clearInterval(this.activeHeartbeatTimer);
+        this.activeHeartbeatTimer = null;
+        this.activeMotionSource = null;
+        this.currentPayload = null;
+        this.currentFormat = null;
+
+        if (sendStopPacket && this.ble.isConnected && !this.estopLatched) {
+          const stopCmd = customReleaseCmd !== null ? customReleaseCmd : (this.config.state.safety.autoStopOnRelease ? 'S' : '');
+          if (stopCmd) {
+            this.ble.sendCommand(stopCmd);
+          }
+        }
+        this.ui.onSafetyStateChanged(this.getSafetyStatus());
+      }
+
+      triggerEmergencyStop() {
+        this.estopLatched = true;
+        clearInterval(this.activeHeartbeatTimer);
+        this.activeHeartbeatTimer = null;
+        this.activeMotionSource = null;
+        this.currentPayload = null;
+
+        // Send redundant burst of 'S' stop packets
+        const burst = this.config.state.safety.estopBurstCount || 3;
+        for (let i = 0; i < burst; i++) {
+          setTimeout(() => {
+            this.ble.sendCommand('S');
+          }, i * 25);
+        }
+        this.ui.onSafetyStateChanged(this.getSafetyStatus());
+      }
+
+      disarmEmergencyStop() {
+        this.estopLatched = false;
+        this.awaitingNeutralReturn = true;
+        this.ui.onSafetyStateChanged(this.getSafetyStatus());
+      }
+    }
+
+    /**
+     * 6. FOUR-AXIS JOYSTICK INPUT HANDLER
+     * Strictly 4 fixed axes (+Y, -Y, -X, +X) with deadzone, differential thrust
+     * calculation, and spring-back to (0,0) on release.
+     */
+    class JoystickInputHandler {
+      constructor(zoneEl, knobEl, configManager, safetyController, onUpdateUI) {
+        this.zone = zoneEl;
+        this.knob = knobEl;
+        this.config = configManager;
+        this.safety = safetyController;
+        this.onUpdateUI = onUpdateUI;
+
+        this.isDragging = false;
+        this.activePointerId = null;
+        this.x = 0; // Steering (-100 to 100)
+        this.y = 0; // Throttle (-100 to 100)
+
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        this.zone.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          this.zone.setPointerCapture(e.pointerId);
+          this.isDragging = true;
+          this.activePointerId = e.pointerId;
+          this.knob.classList.add('dragging');
+          this.updateFromPointer(e.clientX, e.clientY);
+        });
+
+        this.zone.addEventListener('pointermove', (e) => {
+          if (!this.isDragging || e.pointerId !== this.activePointerId) return;
+          e.preventDefault();
+          this.updateFromPointer(e.clientX, e.clientY);
+        });
+
+        const endDrag = (e) => {
+          if (!this.isDragging || e.pointerId !== this.activePointerId) return;
+          this.resetToCenter();
+        };
+
+        this.zone.addEventListener('pointerup', endDrag);
+        this.zone.addEventListener('pointercancel', endDrag);
+      }
+
+      updateFromPointer(clientX, clientY) {
+        const rect = this.zone.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const maxRadius = (rect.width / 2) - (this.knob.offsetWidth / 2);
+
+        let dx = clientX - centerX;
+        let dy = clientY - centerY;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > maxRadius && maxRadius > 0) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+
+        this.knob.style.transform = `translate(${dx}px, ${dy}px)`;
+
+        // Normalize to -100..+100 (Invert Y so Up = +100 Throttle)
+        let normX = maxRadius > 0 ? Math.round((dx / maxRadius) * 100) : 0;
+        let normY = maxRadius > 0 ? Math.round((-dy / maxRadius) * 100) : 0;
+
+        // Apply configured center deadzone
+        const deadzone = Number(this.config.state.safety.joystickDeadzonePct) || 0;
+        if (Math.abs(normX) <= deadzone) normX = 0;
+        if (Math.abs(normY) <= deadzone) normY = 0;
+
+        this.applyAxisValues(normX, normY);
+      }
+
+      applyAxisValues(x, y) {
+        const changed = (this.x !== x || this.y !== y);
+        this.x = Math.max(-100, Math.min(100, Math.round(x)));
+        this.y = Math.max(-100, Math.min(100, Math.round(y)));
+
+        // Compute ESP32-equivalent differential steering preview
+        let left = this.y + this.x;
+        let right = this.y - this.x;
+        const maxMotor = Math.max(Math.abs(left), Math.abs(right));
+        if (maxMotor > 100) {
+          left = Math.round((left * 100) / maxMotor);
+          right = Math.round((right * 100) / maxMotor);
+        }
+
+        const cmd = `J,${this.x},${this.y}`;
+        this.onUpdateUI({ x: this.x, y: this.y, left, right, cmd });
+
+        if (this.x === 0 && this.y === 0) {
+          this.safety.notifyNeutralConfirmed();
+          if (this.safety.activeMotionSource === 'joystick') {
+            this.safety.clearMotionState(true, 'S');
+          }
+          return;
+        }
+
+        if (this.safety.activeMotionSource !== 'joystick') {
+          this.safety.startContinuousCommand('joystick', cmd, true, 'ascii');
+        } else if (changed) {
+          this.safety.updateContinuousPayload(cmd);
+        }
+      }
+
+      resetToCenter() {
+        this.isDragging = false;
+        this.activePointerId = null;
+        this.knob.classList.remove('dragging');
+        this.knob.style.transform = 'translate(0px, 0px)';
+        this.applyAxisValues(0, 0);
+      }
+    }
+
+    /**
+     * 7. MAIN BOATLINK CONTROLLER APPLICATION
+     * Coordinates UI tabs, device persistence, custom mappings, keyboard bindings,
+     * and live telemetry rendering.
+     */
+    class BoatLinkApp {
+      constructor() {
+        this.config = new LocalConfigManager();
+        this.encoder = new CommandEncoder(this.config);
+        this.validator = new GattValidator(this.config);
+
+        this.activeDeviceMeta = null;
+        this.pressedKeys = new Set();
+        this.toggledButtons = new Set();
+        this.currentSpeedGear = 2;
+
+        this.ble = new BLEManager(this.config, this.validator, this.encoder, {
+          onStatusChange: (status, name) => this.handleBleStatusChange(status, name),
+          onConnected: (info) => this.handleBleConnected(info),
+          onDisconnected: (reason) => this.handleBleDisconnected(reason),
+          onCommandTx: (cmd) => this.handleTxTelemetry(cmd),
+          onTelemetryRx: (msg) => this.handleRxTelemetry(msg),
+          onSimulatedThrust: (l, r) => this.updateThrustBars(l, r)
+        });
+
+        this.safety = new SafetyController(this.config, this.ble, this.encoder, {
+          onSafetyStateChanged: (status) => this.renderSafetyStatus(status),
+          onProtocolWarning: (warn) => this.showToast(warn, 'warning')
+        });
+
+        this.joystick = new JoystickInputHandler(
+          document.getElementById('joystick-zone'),
+          document.getElementById('joystick-knob'),
+          this.config,
+          this.safety,
+          (data) => this.renderJoystickState(data)
+        );
+
+        this.initNavigation();
+        this.initDriveControls();
+        this.initDevicesTab();
+        this.initMappingsTab();
+        this.initSettingsTab();
+        this.initKeyboardListeners();
+        this.refreshAllViews();
+      }
+
+      /* ---------------- NAVIGATION & MODALS ---------------- */
+      initNavigation() {
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = btn.dataset.tab;
+            this.switchTab(target);
+          });
+        });
+
+        document.getElementById('header-estop-btn').addEventListener('click', () => this.triggerEStop());
+        document.getElementById('drive-estop-btn').addEventListener('click', () => this.triggerEStop());
+        document.getElementById('disarm-estop-btn').addEventListener('click', () => {
+          this.safety.disarmEmergencyStop();
+          this.showToast('Emergency Stop disarmed. Return controls to neutral.', 'info');
+        });
+
+        document.getElementById('header-quick-connect').addEventListener('click', () => this.quickToggleConnect());
+        document.getElementById('drive-connect-btn').addEventListener('click', () => this.quickToggleConnect());
+      }
+
+      switchTab(tabName) {
+        // Release active movement safely if leaving Drive tab
+        if (tabName !== 'drive') {
+          this.joystick.resetToCenter();
+          this.safety.clearMotionState(true);
+        }
+
+        document.querySelectorAll('.nav-tab-btn').forEach(b => {
+          const active = b.dataset.tab === tabName;
+          b.className = active
+            ? 'nav-tab-btn px-3 sm:px-4 py-1 rounded-lg text-xs font-semibold tracking-wide transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+            : 'nav-tab-btn px-3 sm:px-4 py-1 rounded-lg text-xs font-semibold tracking-wide transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+        });
+
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `tab-${tabName}`);
+        });
+
+        if (tabName === 'devices') this.renderSavedDevices();
+        if (tabName === 'mappings') this.renderMappingsEditor();
+        if (tabName === 'settings') this.renderSettingsForm();
+      }
+
+      showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const styles = {
+          info: 'bg-obsidian-850/95 border-cyan-500/40 text-cyan-200',
+          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+          warning: 'bg-amber-950/95 border-amber-500/50 text-amber-200',
+          error: 'bg-red-950/95 border-red-500/50 text-red-200'
+        };
+        toast.className = `px-3.5 py-2 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all ${styles[type] || styles.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      askConfirmation(title, message) {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirm-modal');
+          document.getElementById('confirm-title').textContent = title;
+          document.getElementById('confirm-message').textContent = message;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            resolve(result);
+          };
+
+          document.getElementById('confirm-cancel-btn').onclick = () => cleanup(false);
+          document.getElementById('confirm-ok-btn').onclick = () => cleanup(true);
+        });
+      }
+
+      /* ---------------- BLE CONNECTION & TELEMETRY ---------------- */
+      async quickToggleConnect() {
+        if (this.ble.isConnected) {
+          await this.ble.disconnect();
+          return;
+        }
+        try {
+          await this.ble.scanAndConnect();
+        } catch (err) {
+          this.showToast(err.message || 'BLE Scan cancelled or unavailable.', 'warning');
+          this.switchTab('devices');
+        }
+      }
+
+      handleBleStatusChange(status, name) {
+        const dot = document.getElementById('top-conn-dot');
+        const label = document.getElementById('top-device-name');
+        if (status === 'CONNECTING') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping shrink-0';
+          label.textContent = `LINKING: ${name}`;
+        }
+      }
+
+      handleBleConnected(info) {
+        // Check if this device has a saved BoatLink local alias
+        const saved = this.config.state.savedDevices.find(d => d.id === info.id || d.advertisedName === info.advertisedName);
+        const displayAlias = saved ? saved.alias : info.advertisedName;
+
+        this.activeDeviceMeta = {
+          ...info,
+          alias: displayAlias
+        };
+
+        if (saved && saved.profileId && this.config.state.profiles[saved.profileId]) {
+          this.config.state.activeProfileId = saved.profileId;
+          this.config.save();
+          this.renderDriveCustomButtons();
+        }
+
+        const dot = document.getElementById('top-conn-dot');
+        const label = document.getElementById('top-device-name');
+        const badge = document.getElementById('top-compat-badge');
+
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981] shrink-0';
+        label.textContent = displayAlias;
+
+        badge.classList.remove('hidden');
+        badge.textContent = info.validation.status;
+        badge.className = info.validation.status === 'COMPATIBLE'
+          ? 'hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+          : info.validation.status === 'PARTIAL'
+            ? 'hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            : 'hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-500/40';
+
+        document.getElementById('header-connect-label').textContent = 'Disconnect';
+        document.getElementById('drive-connect-text').textContent = 'Disconnect';
+        document.getElementById('btn-disconnect-ble').classList.remove('hidden');
+
+        // Show alias save box on Devices tab
+        const saveBox = document.getElementById('save-connected-device-box');
+        saveBox.classList.remove('hidden');
+        document.getElementById('connected-device-alias-input').value = displayAlias;
+
+        this.renderGattValidationReport(info.validation);
+        this.safety.onLinkEstablished();
+        this.showToast(`Connected to ${displayAlias} (${info.validation.status})`, 'success');
+      }
+
+      handleBleDisconnected(reason) {
+        this.activeDeviceMeta = null;
+        this.toggledButtons.clear();
+        this.updateThrustBars(0, 0);
+
+        document.getElementById('top-conn-dot').className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
+        document.getElementById('top-device-name').textContent = 'DISCONNECTED';
+        document.getElementById('top-compat-badge').textContent = 'NO LINK';
+        document.getElementById('top-compat-badge').className = 'hidden sm:inline-block px-1.5 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-slate-800 text-slate-400';
+
+        document.getElementById('header-connect-label').textContent = 'Scan BLE';
+        document.getElementById('drive-connect-text').textContent = 'Connect';
+        document.getElementById('btn-disconnect-ble').classList.add('hidden');
+        document.getElementById('save-connected-device-box').classList.add('hidden');
+
+        document.getElementById('gatt-status-badge').textContent = 'AWAITING LINK';
+        document.getElementById('gatt-status-badge').className = 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-slate-800 text-slate-400 border border-slate-700';
+
+        this.safety.onLinkLost();
+        this.showToast(reason || 'Peripheral disconnected', 'warning');
+      }
+
+      handleTxTelemetry(cmd) {
+        document.getElementById('hud-last-tx').textContent = cmd;
+        const led = document.getElementById('watchdog-led');
+        const lbl = document.getElementById('watchdog-label');
+        led.className = 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#00e5ff]';
+        lbl.textContent = 'TX PULSE';
+        clearTimeout(this._txLedTimer);
+        this._txLedTimer = setTimeout(() => {
+          led.className = 'w-2 h-2 rounded-full bg-emerald-500/60';
+          lbl.textContent = this.ble.isConnected ? 'LINK OK' : 'IDLE';
+        }, 120);
+
+        // Estimate thrust bar visually when using physical hardware without simulated feedback
+        if (!this.ble.isSimulated) {
+          this.estimateThrustFromCommand(cmd);
+        }
+      }
+
+      handleRxTelemetry(msg) {
+        document.getElementById('hud-last-rx').textContent = msg;
+        if (msg.includes('ERROR')) {
+          this.showToast(`Firmware rejected packet: ${msg}`, 'error');
+        }
+      }
+
+      estimateThrustFromCommand(cmd) {
+        const upper = cmd.toUpperCase();
+        const speedMap = { 1: 67, 2: 84, 3: 100 };
+        if (['1', '2', '3'].includes(upper)) {
+          this.currentSpeedGear = Number(upper);
+          const pwmMap = { 1: 170, 2: 215, 3: 255 };
+          document.getElementById('hud-speed-level').textContent = `LVL ${upper} (${pwmMap[upper]})`;
+          return;
+        }
+        const pct = speedMap[this.currentSpeedGear] || 84;
+        if (upper === 'F') this.updateThrustBars(pct, pct);
+        else if (upper === 'B') this.updateThrustBars(-pct, -pct);
+        else if (upper === 'L') this.updateThrustBars(-pct, pct);
+        else if (upper === 'R') this.updateThrustBars(pct, -pct);
+        else if (upper === 'S') this.updateThrustBars(0, 0);
+        else if (upper.startsWith('J,')) {
+          const [, xs, ys] = upper.split(',');
+          const x = Number(xs) || 0;
+          const y = Number(ys) || 0;
+          let l = y + x;
+          let r = y - x;
+          const m = Math.max(Math.abs(l), Math.abs(r));
+          if (m > 100) { l = Math.round((l * 100) / m); r = Math.round((r * 100) / m); }
+          this.updateThrustBars(l, r);
+        } else if (upper.startsWith('M,')) {
+          const [, ls, rs] = upper.split(',');
+          this.updateThrustBars(Number(ls) || 0, Number(rs) || 0);
+        }
+      }
+
+      updateThrustBars(leftPct, rightPct) {
+        document.getElementById('hud-left-pct').textContent = `${leftPct}%`;
+        document.getElementById('hud-right-pct').textContent = `${rightPct}%`;
+
+        const leftBar = document.getElementById('hud-left-bar');
+        const rightBar = document.getElementById('hud-right-bar');
+
+        leftBar.style.width = `${Math.min(100, Math.abs(leftPct))}%`;
+        rightBar.style.width = `${Math.min(100, Math.abs(rightPct))}%`;
+
+        leftBar.className = leftPct < 0
+          ? 'h-full bg-gradient-to-r from-amber-500 to-orange-400 rounded-full transition-all duration-75'
+          : 'h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-75';
+
+        rightBar.className = rightPct < 0
+          ? 'h-full bg-gradient-to-r from-amber-500 to-orange-400 rounded-full transition-all duration-75'
+          : 'h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-75';
+      }
+
+      renderSafetyStatus(status) {
+        const banner = document.getElementById('safety-status-banner');
+        const headline = document.getElementById('safety-headline');
+        const subtext = document.getElementById('safety-subtext');
+        const disarmBtn = document.getElementById('disarm-estop-btn');
+
+        headline.textContent = status.headline;
+        subtext.textContent = status.subtext;
+        disarmBtn.classList.toggle('hidden', status.level !== 'ESTOP');
+
+        const styles = {
+          ESTOP: 'rounded-xl px-3 py-2 bg-red-950/80 border border-red-500/70 flex items-center justify-between gap-2',
+          GUARD: 'rounded-xl px-3 py-2 bg-amber-950/70 border border-amber-500/60 flex items-center justify-between gap-2',
+          ACTIVE: 'rounded-xl px-3 py-2 bg-cyan-950/60 border border-cyan-400/50 flex items-center justify-between gap-2',
+          ARMED: 'rounded-xl px-3 py-2 bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between gap-2',
+          OFFLINE: 'rounded-xl px-3 py-2 bg-obsidian-950 border border-slate-800 flex items-center justify-between gap-2'
+        };
+        banner.className = styles[status.level] || styles.OFFLINE;
+      }
+
+      triggerEStop() {
+        this.joystick.resetToCenter();
+        this.safety.triggerEmergencyStop();
+        this.updateThrustBars(0, 0);
+        this.showToast('EMERGENCY STOP ACTIVATED — Motors halted (S)', 'error');
+      }
+
+      /* ---------------- DRIVE CONTROLLER UI ---------------- */
+      initDriveControls() {
+        // Directional buttons (Up, Down, Left, Right)
+        ['up', 'down', 'left', 'right'].forEach(dir => {
+          const btn = document.getElementById(`dpad-btn-${dir}`);
+          const startDir = (e) => {
+            e.preventDefault();
+            btn.classList.add('active-press');
+            const profile = this.config.getActiveProfile();
+            const map = profile.directional[dir];
+            this.safety.notifyNeutralConfirmed();
+            this.safety.startContinuousCommand('dpad', map.pressCmd, map.repeat, 'ascii');
+          };
+          const endDir = (e) => {
+            if (e) e.preventDefault();
+            if (!btn.classList.contains('active-press')) return;
+            btn.classList.remove('active-press');
+            const profile = this.config.getActiveProfile();
+            const map = profile.directional[dir];
+            this.safety.clearMotionState(true, map.releaseCmd || 'S');
+          };
+
+          btn.addEventListener('pointerdown', startDir);
+          btn.addEventListener('pointerup', endDir);
+          btn.addEventListener('pointercancel', endDir);
+          btn.addEventListener('pointerleave', endDir);
+        });
+
+        // Dedicated Stop button
+        const stopBtn = document.getElementById('dpad-btn-stop');
+        stopBtn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          stopBtn.classList.add('active-press');
+          this.safety.clearMotionState(true, 'S');
+        });
+        stopBtn.addEventListener('pointerup', () => stopBtn.classList.remove('active-press'));
+        stopBtn.addEventListener('pointercancel', () => stopBtn.classList.remove('active-press'));
+      }
+
+      renderJoystickState({ x, y, left, right, cmd }) {
+        document.getElementById('joy-x-val').textContent = x;
+        document.getElementById('joy-y-val').textContent = y;
+        document.getElementById('joy-cmd-preview').textContent = cmd;
+        document.getElementById('joy-diff-left').textContent = `${left}%`;
+        document.getElementById('joy-diff-right').textContent = `${right}%`;
+
+        const dzPct = Number(this.config.state.safety.joystickDeadzonePct) || 0;
+        const ring = document.getElementById('joystick-deadzone-ring');
+        ring.style.width = `${Math.max(8, dzPct * 2)}%`;
+        ring.style.height = `${Math.max(8, dzPct * 2)}%`;
+      }
+
+      renderDriveCustomButtons() {
+        const profile = this.config.getActiveProfile();
+        document.getElementById('active-profile-badge').textContent = profile.name;
+
+        // Update D-Pad labels
+        ['up', 'down', 'left', 'right'].forEach(dir => {
+          const el = document.getElementById(`dpad-label-${dir}`);
+          if (el && profile.directional[dir]) {
+            el.textContent = profile.directional[dir].label;
+          }
+        });
+
+        const container = document.getElementById('drive-custom-buttons');
+        container.innerHTML = '';
+
+        profile.customButtons.forEach(btnCfg => {
+          const btn = document.createElement('button');
+          btn.id = `drive-cbtn-${btnCfg.id}`;
+          const isToggled = this.toggledButtons.has(btnCfg.id);
+          btn.className = `ctrl-btn rounded-xl py-2 px-1.5 flex flex-col items-center justify-center text-center ${isToggled ? 'toggled-on' : ''}`;
+          btn.innerHTML = `
+            <span class="text-[11px] font-mono font-bold text-slate-100 truncate w-full">${this.escapeHtml(btnCfg.label)}</span>
+            <span class="text-[9px] font-mono text-cyan-400/90 truncate w-full">${this.escapeHtml(btnCfg.pressCmd)}</span>
+          `;
+
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            this.executeCustomButtonDown(btnCfg, btn);
+          });
+
+          const upHandler = (e) => {
+            if (e) e.preventDefault();
+            this.executeCustomButtonUp(btnCfg, btn);
+          };
+
+          btn.addEventListener('pointerup', upHandler);
+          btn.addEventListener('pointercancel', upHandler);
+          btn.addEventListener('pointerleave', upHandler);
+
+          container.appendChild(btn);
+        });
+      }
+
+      executeCustomButtonDown(btnCfg, btnEl) {
+        this.safety.notifyNeutralConfirmed();
+        const check = this.encoder.validateCommand(btnCfg.pressCmd);
+        if (!check.valid && check.warning) {
+          this.showToast(check.warning, 'warning');
+        }
+
+        if (btnCfg.behavior === 'toggle') {
+          if (this.toggledButtons.has(btnCfg.id)) {
+            this.toggledButtons.delete(btnCfg.id);
+            btnEl.classList.remove('toggled-on');
+            if (btnCfg.releaseCmd) {
+              this.ble.sendCommand(btnCfg.releaseCmd, btnCfg.format);
+            }
+          } else {
+            this.toggledButtons.add(btnCfg.id);
+            btnEl.classList.add('toggled-on');
+            this.ble.sendCommand(btnCfg.pressCmd, btnCfg.format);
+          }
+          return;
+        }
+
+        btnEl.classList.add('active-press');
+        if (btnCfg.behavior === 'hold') {
+          this.safety.startContinuousCommand('custom', btnCfg.pressCmd, true, btnCfg.format);
+        } else if (btnCfg.behavior === 'press') {
+          this.ble.sendCommand(btnCfg.pressCmd, btnCfg.format);
+        }
+      }
+
+      executeCustomButtonUp(btnCfg, btnEl) {
+        if (!btnEl.classList.contains('active-press')) return;
+        btnEl.classList.remove('active-press');
+
+        if (btnCfg.behavior === 'hold') {
+          this.safety.clearMotionState(true, btnCfg.releaseCmd || 'S');
+        } else if (btnCfg.behavior === 'release' && btnCfg.releaseCmd) {
+          this.ble.sendCommand(btnCfg.releaseCmd, btnCfg.format);
+        } else if (btnCfg.behavior === 'press' && btnCfg.releaseCmd) {
+          this.ble.sendCommand(btnCfg.releaseCmd, btnCfg.format);
+        }
+      }
+
+      /* ---------------- KEYBOARD INPUT HANDLER ---------------- */
+      initKeyboardListeners() {
+        window.addEventListener('keydown', (e) => {
+          // Ignore typing inside form inputs
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+          if (e.code === 'Space') {
+            e.preventDefault();
+            this.triggerEStop();
+            return;
+          }
+
+          if (this.pressedKeys.has(e.code)) return;
+          this.pressedKeys.add(e.code);
+
+          const profile = this.config.getActiveProfile();
+
+          // Check WASD Joystick Mode
+          if (profile.wasdTarget === 'joystick' && ['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
+            e.preventDefault();
+            this.updateKeyboardJoystickVector();
+            return;
+          }
+
+          // Check Directional Mappings
+          for (const dir of ['up', 'down', 'left', 'right']) {
+            const map = profile.directional[dir];
+            if (map && (map.key === e.code || map.altKey === e.code)) {
+              e.preventDefault();
+              const btn = document.getElementById(`dpad-btn-${dir}`);
+              if (btn) btn.classList.add('active-press');
+              this.safety.notifyNeutralConfirmed();
+              this.safety.startContinuousCommand('dpad', map.pressCmd, map.repeat, 'ascii');
+              return;
+            }
+          }
+
+          // Check Custom Buttons
+          for (const btnCfg of profile.customButtons) {
+            if (btnCfg.key === e.code) {
+              e.preventDefault();
+              const btnEl = document.getElementById(`drive-cbtn-${btnCfg.id}`);
+              if (btnEl) this.executeCustomButtonDown(btnCfg, btnEl);
+              return;
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          if (!this.pressedKeys.has(e.code)) return;
+          this.pressedKeys.delete(e.code);
+
+          const profile = this.config.getActiveProfile();
+
+          if (profile.wasdTarget === 'joystick' && ['KeyW', 'KeyS', 'KeyA', 'KeyD'].includes(e.code)) {
+            this.updateKeyboardJoystickVector();
+            return;
+          }
+
+          for (const dir of ['up', 'down', 'left', 'right']) {
+            const map = profile.directional[dir];
+            if (map && (map.key === e.code || map.altKey === e.code)) {
+              const btn = document.getElementById(`dpad-btn-${dir}`);
+              if (btn) btn.classList.remove('active-press');
+              this.safety.clearMotionState(true, map.releaseCmd || 'S');
+              return;
+            }
+          }
+
+          for (const btnCfg of profile.customButtons) {
+            if (btnCfg.key === e.code) {
+              const btnEl = document.getElementById(`drive-cbtn-${btnCfg.id}`);
+              if (btnEl) this.executeCustomButtonUp(btnCfg, btnEl);
+              return;
+            }
+          }
+        });
+
+        window.addEventListener('blur', () => {
+          this.pressedKeys.clear();
+          this.joystick.resetToCenter();
+          this.safety.clearMotionState(true, 'S');
+        });
+      }
+
+      updateKeyboardJoystickVector() {
+        let x = 0;
+        let y = 0;
+        if (this.pressedKeys.has('KeyW')) y += 100;
+        if (this.pressedKeys.has('KeyS')) y -= 100;
+        if (this.pressedKeys.has('KeyA')) x -= 100;
+        if (this.pressedKeys.has('KeyD')) x += 100;
+        this.joystick.applyAxisValues(x, y);
+      }
+
+      /* ---------------- TAB 2: DEVICES & GATT VALIDATION ---------------- */
+      initDevicesTab() {
+        const bleBadge = document.getElementById('web-ble-support-badge');
+        if (!this.ble.isWebBluetoothSupported()) {
+          bleBadge.textContent = 'USE VIRTUAL SIM / HTTPS';
+          bleBadge.className = 'px-2 py-0.5 rounded text-[10px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        }
+
+        // Load filter fields
+        const f = this.config.state.filters;
+        document.getElementById('filter-accept-all').checked = f.acceptAllDevices;
+        document.getElementById('filter-service-uuid').value = f.serviceUuid;
+        document.getElementById('filter-exact-name').value = f.exactName;
+        document.getElementById('filter-name-prefix').value = f.namePrefix;
+        document.getElementById('filter-mfg-id').value = f.manufacturerId;
+        document.getElementById('filter-mfg-data').value = f.manufacturerDataPrefix;
+        document.getElementById('filter-svc-data-uuid').value = f.serviceDataUuid;
+        document.getElementById('filter-svc-data-hex').value = f.serviceDataPrefix;
+
+        document.getElementById('btn-save-filters').addEventListener('click', () => {
+          this.config.state.filters = {
+            acceptAllDevices: document.getElementById('filter-accept-all').checked,
+            serviceUuid: document.getElementById('filter-service-uuid').value.trim(),
+            exactName: document.getElementById('filter-exact-name').value.trim(),
+            namePrefix: document.getElementById('filter-name-prefix').value.trim(),
+            manufacturerId: document.getElementById('filter-mfg-id').value.trim(),
+            manufacturerDataPrefix: document.getElementById('filter-mfg-data').value.trim(),
+            serviceDataUuid: document.getElementById('filter-svc-data-uuid').value.trim(),
+            serviceDataPrefix: document.getElementById('filter-svc-data-hex').value.trim()
+          };
+          this.config.save();
+          this.showToast('BLE scan filters saved locally.', 'success');
+        });
+
+        document.getElementById('btn-scan-ble').addEventListener('click', async () => {
+          try {
+            await this.ble.scanAndConnect();
+          } catch (err) {
+            this.showToast(err.message || 'Hardware BLE connection failed.', 'error');
+          }
+        });
+
+        document.getElementById('btn-connect-sim').addEventListener('click', async () => {
+          await this.ble.connectVirtualSimulator();
+        });
+
+        document.getElementById('btn-disconnect-ble').addEventListener('click', async () => {
+          await this.ble.disconnect();
+        });
+
+        document.getElementById('btn-save-current-device').addEventListener('click', () => {
+          if (!this.activeDeviceMeta) return;
+          const alias = document.getElementById('connected-device-alias-input').value.trim() || this.activeDeviceMeta.advertisedName;
+          const existingIdx = this.config.state.savedDevices.findIndex(d => d.id === this.activeDeviceMeta.id);
+
+          const record = {
+            id: this.activeDeviceMeta.id,
+            alias,
+            advertisedName: this.activeDeviceMeta.advertisedName,
+            isSimulated: Boolean(this.activeDeviceMeta.isSimulated),
+            serviceUuid: this.config.state.protocol.serviceUuid,
+            rxCharacteristicUuid: this.config.state.protocol.rxCharacteristicUuid,
+            txCharacteristicUuid: this.config.state.protocol.txCharacteristicUuid,
+            writeMode: this.config.state.protocol.writeMode,
+            profileId: this.config.state.activeProfileId,
+            savedAt: new Date().toISOString()
+          };
+
+          if (existingIdx >= 0) {
+            this.config.state.savedDevices[existingIdx] = record;
+          } else {
+            this.config.state.savedDevices.push(record);
+          }
+
+          this.config.save();
+          this.activeDeviceMeta.alias = alias;
+          document.getElementById('top-device-name').textContent = alias;
+          this.renderSavedDevices();
+          this.showToast(`Saved "${alias}" to BoatLink local device list.`, 'success');
+        });
+      }
+
+      renderGattValidationReport(report) {
+        const badge = document.getElementById('gatt-status-badge');
+        const box = document.getElementById('gatt-validation-details');
+
+        badge.textContent = report.status;
+        badge.className = report.status === 'COMPATIBLE'
+          ? 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+          : report.status === 'PARTIAL'
+            ? 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40'
+            : 'px-2.5 py-1 rounded-lg font-mono text-xs font-bold bg-red-500/20 text-red-300 border border-red-500/40';
+
+        let servicesHtml = report.services.map(svc => {
+          const charsHtml = svc.characteristics.map(c => {
+            const flags = Object.entries(c.properties).filter(([, v]) => v).map(([k]) => k.toUpperCase()).join(', ');
+            return `
+              <div class="pl-3 py-1 border-l border-slate-700 flex items-center justify-between gap-2 text-[11px]">
+                <span class="text-slate-300 truncate">${this.escapeHtml(c.uuid)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 text-[10px] shrink-0">${flags || 'NONE'}</span>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-1.5">
+              <div class="text-cyan-400 font-bold text-[11px]">SERVICE: ${this.escapeHtml(svc.uuid)}</div>
+              ${charsHtml}
+            </div>
+          `;
+        }).join('');
+
+        box.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-200">
+            ${this.escapeHtml(report.summary)}
+          </div>
+          ${servicesHtml}
+        `;
+      }
+
+      renderSavedDevices() {
+        const list = document.getElementById('saved-devices-list');
+        const devices = this.config.state.savedDevices;
+        document.getElementById('saved-devices-count').textContent = `${devices.length} Saved`;
+
+        if (devices.length === 0) {
+          list.innerHTML = `<div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 text-xs text-slate-400">No saved peripherals yet. Connect a peripheral above and assign it a BoatLink display alias.</div>`;
+          return;
+        }
+
+        list.innerHTML = devices.map((dev, idx) => `
+          <div class="p-3 rounded-xl bg-obsidian-950 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div class="min-w-0 space-y-0.5">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-sm text-white truncate">${this.escapeHtml(dev.alias)}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-mono text-[10px]">BLE Name: ${this.escapeHtml(dev.advertisedName)}</span>
+              </div>
+              <div class="text-[10px] font-mono text-slate-400 truncate">SVC: ${this.escapeHtml(dev.serviceUuid)} | Write: ${this.escapeHtml(dev.writeMode)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-dev-action="connect" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 text-xs font-semibold">
+                Load & Connect
+              </button>
+              <button data-dev-action="delete" data-idx="${idx}" class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs font-semibold">
+                Remove
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('button[data-dev-action]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.idx);
+            const action = btn.dataset.devAction;
+            const dev = this.config.state.savedDevices[idx];
+            if (!dev) return;
+
+            if (action === 'delete') {
+              this.config.state.savedDevices.splice(idx, 1);
+              this.config.save();
+              this.renderSavedDevices();
+              this.showToast('Removed saved device profile.', 'info');
+            } else if (action === 'connect') {
+              // Apply device's saved UUIDs & profile
+              this.config.state.protocol.serviceUuid = dev.serviceUuid;
+              this.config.state.protocol.rxCharacteristicUuid = dev.rxCharacteristicUuid;
+              this.config.state.protocol.txCharacteristicUuid = dev.txCharacteristicUuid;
+              this.config.state.protocol.writeMode = dev.writeMode || 'withoutResponse';
+              if (dev.profileId && this.config.state.profiles[dev.profileId]) {
+                this.config.state.activeProfileId = dev.profileId;
+              }
+              this.config.save();
+              this.refreshAllViews();
+
+              if (dev.isSimulated) {
+                await this.ble.connectVirtualSimulator();
+              } else {
+                try {
+                  await this.ble.scanAndConnect();
+                } catch (err) {
+                  this.showToast(err.message || 'Select the saved device in the browser BLE picker.', 'info');
+                }
+              }
+            }
+          });
+        });
+      }
+
+      /* ---------------- TAB 3: CONTROL MAPPINGS EDITOR ---------------- */
+      initMappingsTab() {
+        document.getElementById('mapping-profile-select').addEventListener('change', (e) => {
+          this.config.state.activeProfileId = e.target.value;
+          this.config.save();
+          this.renderMappingsEditor();
+          this.renderDriveCustomButtons();
+        });
+
+        document.getElementById('btn-new-profile').addEventListener('click', () => {
+          const id = 'profile_' + Date.now();
+          const count = Object.keys(this.config.state.profiles).length + 1;
+          const base = JSON.parse(JSON.stringify(this.config.getActiveProfile()));
+          base.id = id;
+          base.name = `Custom Profile #${count}`;
+          this.config.state.profiles[id] = base;
+          this.config.state.activeProfileId = id;
+          this.config.save();
+          this.renderMappingsEditor();
+          this.renderDriveCustomButtons();
+          this.showToast(`Created "${base.name}"`, 'success');
+        });
+
+        document.getElementById('btn-duplicate-profile').addEventListener('click', () => {
+          const curr = this.config.getActiveProfile();
+          const id = 'profile_' + Date.now();
+          const copy = JSON.parse(JSON.stringify(curr));
+          copy.id = id;
+          copy.name = `${curr.name} (Copy)`;
+          this.config.state.profiles[id] = copy;
+          this.config.state.activeProfileId = id;
+          this.config.save();
+          this.renderMappingsEditor();
+          this.renderDriveCustomButtons();
+          this.showToast(`Duplicated as "${copy.name}"`, 'success');
+        });
+
+        document.getElementById('btn-delete-profile').addEventListener('click', async () => {
+          const keys = Object.keys(this.config.state.profiles);
+          if (keys.length <= 1) {
+            this.showToast('Cannot delete the last remaining control profile.', 'warning');
+            return;
+          }
+          const curr = this.config.getActiveProfile();
+          const ok = await this.askConfirmation('Delete Control Profile', `Delete "${curr.name}"? This cannot be undone.`);
+          if (!ok) return;
+
+          delete this.config.state.profiles[curr.id];
+          this.config.state.activeProfileId = Object.keys(this.config.state.profiles)[0];
+          this.config.save();
+          this.renderMappingsEditor();
+          this.renderDriveCustomButtons();
+          this.showToast('Profile deleted.', 'info');
+        });
+
+        document.getElementById('btn-restore-default-mappings').addEventListener('click', async () => {
+          const ok = await this.askConfirmation('Restore Default Mappings', 'Reset the active profile to the default ESP32 RC Boat controls (F/B/L/R/S, Speed 1/2/3)?');
+          if (!ok) return;
+          const defProfile = this.config.getDefaultState().profiles.profile_esp32_boat;
+          const currId = this.config.state.activeProfileId;
+          this.config.state.profiles[currId] = { ...JSON.parse(JSON.stringify(defProfile)), id: currId };
+          this.config.save();
+          this.renderMappingsEditor();
+          this.renderDriveCustomButtons();
+          this.showToast('Default ESP32 RC Boat mappings restored.', 'success');
+        });
+
+        document.getElementById('wasd-target-select').addEventListener('change', (e) => {
+          const profile = this.config.getActiveProfile();
+          profile.wasdTarget = e.target.value;
+          this.config.save();
+        });
+
+        document.getElementById('btn-add-custom-button').addEventListener('click', () => {
+          const profile = this.config.getActiveProfile();
+          const idx = profile.customButtons.length + 1;
+          profile.customButtons.push({
+            id: 'btn_' + Date.now(),
+            label: `AUX ${idx}`,
+            behavior: 'press',
+            pressCmd: 'S',
+            releaseCmd: '',
+            format: 'ascii',
+            key: ''
+          });
+          this.config.save();
+          this.renderMappingsEditor();
+          this.renderDriveCustomButtons();
+        });
+      }
+
+      renderMappingsEditor() {
+        const select = document.getElementById('mapping-profile-select');
+        select.innerHTML = Object.values(this.config.state.profiles).map(p =>
+          `<option value="${p.id}" ${p.id === this.config.state.activeProfileId ? 'selected' : ''}>${this.escapeHtml(p.name)}</option>`
+        ).join('');
+
+        const profile = this.config.getActiveProfile();
+        document.getElementById('wasd-target-select').value = profile.wasdTarget || 'dpad';
+
+        // Directional Mappings
+        const dirContainer = document.getElementById('directional-mappings-editor');
+        const dirNames = { up: 'Up / Forward', down: 'Down / Reverse', left: 'Left / Port', right: 'Right / Starboard' };
+
+        dirContainer.innerHTML = ['up', 'down', 'left', 'right'].map(dir => {
+          const d = profile.directional[dir];
+          return `
+            <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-2 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-cyan-300">${dirNames[dir]}</span>
+                <label class="flex items-center gap-1.5 text-[11px] text-slate-400">
+                  <input type="checkbox" data-dir-field="repeat" data-dir="${dir}" ${d.repeat ? 'checked' : ''} class="accent-cyan-400" />
+                  Repeat on Hold
+                </label>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5">
+                <div>
+                  <label class="block text-[9px] font-mono text-slate-500">LABEL</label>
+                  <input type="text" data-dir-field="label" data-dir="${dir}" value="${this.escapeHtml(d.label)}" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-white" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-mono text-slate-500">PRESS CMD</label>
+                  <input type="text" data-dir-field="pressCmd" data-dir="${dir}" value="${this.escapeHtml(d.pressCmd)}" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-cyan-300" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-mono text-slate-500">RELEASE CMD</label>
+                  <input type="text" data-dir-field="releaseCmd" data-dir="${dir}" value="${this.escapeHtml(d.releaseCmd)}" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-amber-300" />
+                </div>
+                <div>
+                  <label class="block text-[9px] font-mono text-slate-500">KEY CODE</label>
+                  <input type="text" data-dir-field="key" data-dir="${dir}" value="${this.escapeHtml(d.key)}" placeholder="KeyW" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-slate-200" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        dirContainer.querySelectorAll('[data-dir-field]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const dir = inp.dataset.dir;
+            const field = inp.dataset.dirField;
+            profile.directional[dir][field] = inp.type === 'checkbox' ? inp.checked : inp.value.trim();
+            this.config.save();
+            this.renderDriveCustomButtons();
+            this.validateAllProfileCommands();
+          });
+        });
+
+        // Custom Buttons Editor
+        const btnContainer = document.getElementById('custom-buttons-editor-list');
+        btnContainer.innerHTML = profile.customButtons.map((b, idx) => `
+          <div class="p-2.5 rounded-xl bg-obsidian-950 border border-slate-800 space-y-2 text-xs">
+            <div class="grid grid-cols-12 gap-2 items-end">
+              <div class="col-span-3">
+                <label class="block text-[9px] font-mono text-slate-500">BUTTON NAME</label>
+                <input type="text" data-cbtn-field="label" data-idx="${idx}" value="${this.escapeHtml(b.label)}" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-white" />
+              </div>
+              <div class="col-span-3">
+                <label class="block text-[9px] font-mono text-slate-500">BEHAVIOR</label>
+                <select data-cbtn-field="behavior" data-idx="${idx}" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 text-xs text-slate-200">
+                  <option value="press" ${b.behavior === 'press' ? 'selected' : ''}>Press (Once)</option>
+                  <option value="hold" ${b.behavior === 'hold' ? 'selected' : ''}>Hold (Repeat)</option>
+                  <option value="release" ${b.behavior === 'release' ? 'selected' : ''}>On Release</option>
+                  <option value="toggle" ${b.behavior === 'toggle' ? 'selected' : ''}>Toggle On/Off</option>
+                </select>
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[9px] font-mono text-slate-500">PRESS CMD</label>
+                <input type="text" data-cbtn-field="pressCmd" data-idx="${idx}" value="${this.escapeHtml(b.pressCmd)}" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-cyan-300" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[9px] font-mono text-slate-500">RELEASE CMD</label>
+                <input type="text" data-cbtn-field="releaseCmd" data-idx="${idx}" value="${this.escapeHtml(b.releaseCmd)}" placeholder="Optional" class="w-full bg-obsidian-900 border border-slate-700 rounded px-2 py-1 font-mono text-xs text-amber-300" />
+              </div>
+              <div class="col-span-2 flex items-center gap-1">
+                <input type="text" data-cbtn-field="key" data-idx="${idx}" value="${this.escapeHtml(b.key || '')}" placeholder="Key" title="KeyboardEvent.code (e.g. Digit1)" class="w-full bg-obsidian-900 border border-slate-700 rounded px-1.5 py-1 font-mono text-[11px] text-slate-300" />
+                <button data-cbtn-del="${idx}" class="px-2 py-1 rounded bg-red-500/20 hover:bg-red-500/35 text-red-300 font-bold" title="Delete button">&times;</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        btnContainer.querySelectorAll('[data-cbtn-field]').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const idx = Number(inp.dataset.idx);
+            const field = inp.dataset.cbtnField;
+            profile.customButtons[idx][field] = inp.value.trim();
+            this.config.save();
+            this.renderDriveCustomButtons();
+            this.validateAllProfileCommands();
+          });
+        });
+
+        btnContainer.querySelectorAll('[data-cbtn-del]').forEach(delBtn => {
+          delBtn.addEventListener('click', () => {
+            const idx = Number(delBtn.dataset.cbtnDel);
+            profile.customButtons.splice(idx, 1);
+            this.config.save();
+            this.renderMappingsEditor();
+            this.renderDriveCustomButtons();
+            this.validateAllProfileCommands();
+          });
+        });
+
+        this.validateAllProfileCommands();
+      }
+
+      validateAllProfileCommands() {
+        const profile = this.config.getActiveProfile();
+        const banner = document.getElementById('mapping-validation-banner');
+        const text = document.getElementById('mapping-validation-text');
+        const warnings = [];
+
+        Object.values(profile.directional).forEach(d => {
+          const res1 = this.encoder.validateCommand(d.pressCmd);
+          if (!res1.valid) warnings.push(res1.warning);
+          if (d.releaseCmd) {
+            const res2 = this.encoder.validateCommand(d.releaseCmd);
+            if (!res2.valid) warnings.push(res2.warning);
+          }
+        });
+
+        profile.customButtons.forEach(b => {
+          const res1 = this.encoder.validateCommand(b.pressCmd);
+          if (!res1.valid) warnings.push(`[${b.label}] ${res1.warning}`);
+          if (b.releaseCmd) {
+            const res2 = this.encoder.validateCommand(b.releaseCmd);
+            if (!res2.valid) warnings.push(`[${b.label} Release] ${res2.warning}`);
+          }
+        });
+
+        if (warnings.length > 0) {
+          banner.classList.remove('hidden');
+          text.textContent = warnings[0];
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      /* ---------------- TAB 4: SETTINGS & PERSISTENCE ---------------- */
+      initSettingsTab() {
+        const refreshSlider = document.getElementById('set-refresh-interval');
+        refreshSlider.addEventListener('input', () => {
+          document.getElementById('set-refresh-val').textContent = `${refreshSlider.value} ms`;
+        });
+
+        const dzSlider = document.getElementById('set-deadzone');
+        dzSlider.addEventListener('input', () => {
+          document.getElementById('set-deadzone-val').textContent = `${dzSlider.value}%`;
+        });
+
+        document.getElementById('btn-save-all-settings').addEventListener('click', () => {
+          this.config.state.protocol = {
+            serviceUuid: document.getElementById('set-service-uuid').value.trim(),
+            rxCharacteristicUuid: document.getElementById('set-rx-uuid').value.trim(),
+            txCharacteristicUuid: document.getElementById('set-tx-uuid').value.trim(),
+            writeMode: document.getElementById('set-write-mode').value,
+            payloadEncoding: document.getElementById('set-payload-encoding').value,
+            strictEsp32Validation: document.getElementById('set-strict-esp32').checked
+          };
+
+          this.config.state.safety = {
+            ...this.config.state.safety,
+            refreshIntervalMs: Number(refreshSlider.value),
+            joystickDeadzonePct: Number(dzSlider.value),
+            autoStopOnRelease: document.getElementById('set-auto-stop').checked,
+            requireNeutralAfterReconnect: document.getElementById('set-neutral-guard').checked
+          };
+
+          this.config.save();
+          this.renderSettingsForm();
+          this.renderJoystickState({ x: 0, y: 0, left: 0, right: 0, cmd: 'J,0,0' });
+          this.renderSafetyStatus(this.safety.getSafetyStatus());
+          this.showToast('Protocol & Watchdog settings saved locally.', 'success');
+        });
+
+        document.getElementById('btn-export-config').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(this.config.state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `boatlink-config-${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.showToast('Configuration exported to JSON.', 'success');
+        });
+
+        document.getElementById('input-import-config').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const imported = JSON.parse(reader.result);
+              if (!imported || typeof imported !== 'object' || !imported.protocol) {
+                throw new Error('Invalid BoatLink configuration file.');
+              }
+              this.config.state = { ...this.config.getDefaultState(), ...imported };
+              this.config.save();
+              this.refreshAllViews();
+              this.showToast('Configuration imported successfully.', 'success');
+            } catch (err) {
+              this.showToast(err.message || 'Failed to parse JSON config.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btn-reset-all-config').addEventListener('click', async () => {
+          const ok = await this.askConfirmation(
+            'Reset All Local Configurations',
+            'This will erase all saved devices, custom buttons, UUIDs, and profiles stored in this browser. Continue?'
+          );
+          if (!ok) return;
+          this.config.resetAll();
+          this.refreshAllViews();
+          this.showToast('All local BoatLink configurations reset to factory defaults.', 'info');
+        });
+      }
+
+      renderSettingsForm() {
+        const p = this.config.state.protocol;
+        const s = this.config.state.safety;
+
+        document.getElementById('set-service-uuid').value = p.serviceUuid;
+        document.getElementById('set-rx-uuid').value = p.rxCharacteristicUuid;
+        document.getElementById('set-tx-uuid').value = p.txCharacteristicUuid;
+        document.getElementById('set-write-mode').value = p.writeMode;
+        document.getElementById('set-payload-encoding').value = p.payloadEncoding;
+        document.getElementById('set-strict-esp32').checked = p.strictEsp32Validation;
+
+        document.getElementById('set-refresh-interval').value = s.refreshIntervalMs;
+        document.getElementById('set-refresh-val').textContent = `${s.refreshIntervalMs} ms`;
+        document.getElementById('set-deadzone').value = s.joystickDeadzonePct;
+        document.getElementById('set-deadzone-val').textContent = `${s.joystickDeadzonePct}%`;
+        document.getElementById('set-auto-stop').checked = s.autoStopOnRelease;
+        document.getElementById('set-neutral-guard').checked = s.requireNeutralAfterReconnect;
+
+        document.getElementById('storage-size-badge').textContent = `${this.config.getStorageSizeKB()} KB Used`;
+      }
+
+      refreshAllViews() {
+        this.renderDriveCustomButtons();
+        this.renderJoystickState({ x: 0, y: 0, left: 0, right: 0, cmd: 'J,0,0' });
+        this.renderSafetyStatus(this.safety.getSafetyStatus());
+        this.renderSavedDevices();
+        this.renderMappingsEditor();
+        this.renderSettingsForm();
+      }
+
+      escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      window.boatLinkApp = new BoatLinkApp();
     });
-    document.querySelectorAll(".panel").forEach(p => {
-      const on = p.id === name; p.classList.toggle("on", on); p.hidden = !on;
-    });
-  }
-};
-
-/* tabs */
-document.querySelectorAll("[role=tab]").forEach(t => {
-  t.addEventListener("click", () => UI.tab(t.dataset.tab));
-  t.addEventListener("keydown", e => {
-    const tabs = [...document.querySelectorAll("[role=tab]")];
-    const i = tabs.indexOf(t);
-    const n = e.key === "ArrowRight" ? tabs[(i + 1) % tabs.length] : e.key === "ArrowLeft" ? tabs[(i + tabs.length - 1) % tabs.length] : null;
-    if (n) { e.preventDefault(); n.focus(); UI.tab(n.dataset.tab); }
-  });
-});
-UI.$("link").addEventListener("click", () => UI.tab("devices"));
-
-/* joystick: four fixed directions, dominant axis wins */
-(function () {
-  const stick = UI.$("stick"), knob = UI.$("knob");
-  let pid = null;
-  function move(e) {
-    const r = stick.getBoundingClientRect();
-    const rad = r.width / 2;
-    let dx = (e.clientX - (r.left + rad)) / rad, dy = (e.clientY - (r.top + rad)) / rad;
-    const len = Math.hypot(dx, dy);
-    if (len > 1) { dx /= len; dy /= len; }
-    knob.style.transform = "translate(" + dx * rad * 0.66 + "px," + dy * rad * 0.66 + "px)";
-    let cmd = null;
-    if (Math.min(len, 1) >= Config.stickDeadzone) cmd = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "R" : "L") : (dy < 0 ? "F" : "B");
-    if (cmd) stick.dataset.cmd = cmd; else delete stick.dataset.cmd;
-    Safety.set("stick", cmd);
-  }
-  function end(e) {
-    if (e.pointerId !== pid) return;
-    pid = null; knob.style.transform = ""; delete stick.dataset.cmd;
-    Safety.set("stick", null);
-  }
-  stick.addEventListener("pointerdown", e => { if (Safety.latched) return; pid = e.pointerId; stick.setPointerCapture(pid); move(e); });
-  stick.addEventListener("pointermove", e => { if (e.pointerId === pid) move(e); });
-  stick.addEventListener("pointerup", end);
-  stick.addEventListener("pointercancel", end);
-  stick.addEventListener("lostpointercapture", end);
-})();
-
-/* direction pad: hold to drive, release sends stop */
-document.querySelectorAll(".pad button").forEach(b => {
-  const cmd = b.dataset.cmd;
-  const down = e => {
-    e.preventDefault(); b.setPointerCapture(e.pointerId);
-    if (cmd === "S") { Safety.releaseAll(); Safety.send("S"); return; }
-    b.classList.add("down"); Safety.set("pad", cmd);
-  };
-  const up = () => { b.classList.remove("down"); if (cmd !== "S") Safety.set("pad", null); };
-  b.addEventListener("pointerdown", down);
-  b.addEventListener("pointerup", up);
-  b.addEventListener("pointercancel", up);
-  b.addEventListener("lostpointercapture", up);
-});
-
-/* keyboard */
-addEventListener("keydown", e => {
-  if (!UI.$("drive").classList.contains("on") || e.repeat) return;
-  if (e.code === "Space") { e.preventDefault(); Safety.estop(); return; }
-  if (/^Digit[123]$/.test(e.code)) { setSpeed(e.code.slice(5)); return; }
-  const c = Config.keys[e.code];
-  if (c === "S") { Safety.releaseAll(); Safety.send("S"); }
-  else if (c) { e.preventDefault(); Safety.set("key:" + e.code, c); }
-});
-addEventListener("keyup", e => { if (Config.keys[e.code] && Config.keys[e.code] !== "S") Safety.set("key:" + e.code, null); });
-
-/* speed: highlight moves only after a command is really sent */
-async function setSpeed(lv) {
-  if (Safety.latched) return;
-  if (await Safety.send(lv)) {
-    document.querySelectorAll("#speed button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lv === lv));
-    UI.$("speedNote").textContent = "Last requested level " + lv + ". The firmware does not confirm it.";
-  }
-}
-document.querySelectorAll("#speed button").forEach(b => b.addEventListener("click", () => setSpeed(b.dataset.lv)));
-
-UI.$("estop").addEventListener("click", () => Safety.latched ? Safety.rearm() : Safety.estop());
-UI.$("estop").addEventListener("pointerdown", e => { if (!Safety.latched) { e.preventDefault(); Safety.estop(); } });
-
-/* losing focus must never leave a command running */
-addEventListener("blur", () => Safety.releaseAll());
-document.addEventListener("visibilitychange", () => { if (document.hidden) Safety.releaseAll(); });
-addEventListener("orientationchange", () => Safety.releaseAll());
-
-/* read-only tables */
-const names = { F: "Forward", B: "Backward", L: "Spin left", R: "Spin right", S: "Stop" };
-UI.$("mapRows").innerHTML = ["F","B","L","R","S"].map(c =>
-  "<tr><td>" + names[c] + "</td><td><code>" + c + "</code></td><td>" +
-  Object.entries(Config.keys).filter(([, v]) => v === c).map(([k]) => k.replace("Key", "").replace("Arrow", "Arrow ")).join(", ") + "</td></tr>"
-).join("") + "<tr><td>Emergency stop</td><td><code>S</code>, latched</td><td>Space</td></tr>" +
-  "<tr><td>Speed 1, 2, 3</td><td><code>1</code> <code>2</code> <code>3</code></td><td>1, 2, 3</td></tr>";
-UI.$("refreshVal").textContent = Config.refreshMs;
-UI.link();
-</script>
+  </script>
 </body>
 </html>
